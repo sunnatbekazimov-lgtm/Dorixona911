@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>911 Dorixona</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --brand: #46932a;
+    --brand-dark: #357320;
+    --red: #e03a2b;
+    --bg: var(--tg-theme-secondary-bg-color, #f2f4f1);
+    --card: var(--tg-theme-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #1d2125);
+    --hint: var(--tg-theme-hint-color, #8a9097);
+    --line: rgba(127, 127, 127, .16);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); overscroll-behavior-y: contain; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+  /* ---------- header ---------- */
+  .top { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 12px 14px 8px; }
+  .brandrow { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .brandrow img { height: 38px; border-radius: 8px; background: #fff; }
+  .brandrow .t1 { font-weight: 800; font-size: 18px; letter-spacing: .2px; }
+  .brandrow .t2 { color: var(--hint); font-size: 12.5px; }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 14px;
+    padding: 0 12px; height: 44px; box-shadow: 0 1px 0 var(--line); }
+  .search svg { flex: none; opacity: .55; }
+  .search input::-webkit-search-cancel-button, .search input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+  .search input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 16px; height: 100%; }
+  .search .clear { width: 26px; height: 26px; border-radius: 50%; background: var(--line); display: none; font-size: 14px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--card); font-size: 13.5px; font-weight: 600;
+    box-shadow: 0 1px 0 var(--line); white-space: nowrap; transition: .15s; }
+  .chip.on { background: var(--brand); color: #fff; }
+
+  /* ---------- banner ---------- */
+  .hero { margin: 4px 14px 10px; border-radius: var(--radius); padding: 16px; color: #fff;
+    background: linear-gradient(135deg, var(--brand) 0%, #2f7a1d 60%, #24641a 100%); position: relative; overflow: hidden; }
+  .hero b { font-size: 18px; display: block; margin-bottom: 4px; }
+  .hero span { opacity: .92; font-size: 13.5px; }
+  .hero:after { content: ""; position: absolute; right: -30px; top: -30px; width: 140px; height: 140px; border-radius: 50%;
+    background: rgba(255,255,255,.12); }
+  .hero:before { content: "+"; position: absolute; right: 22px; bottom: 6px; font-size: 64px; font-weight: 900; opacity: .18; }
+
+  .meta { display: flex; justify-content: space-between; align-items: center; padding: 4px 16px 8px; color: var(--hint); font-size: 13px; }
+  .meta select { background: transparent; color: var(--hint); border: 0; font: inherit; }
+
+  /* ---------- grid ---------- */
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 0 12px; }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .card { background: var(--card); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05); position: relative; }
+  .card .pic { aspect-ratio: 1/1; background: #f6f7f5; display: block; width: 100%; object-fit: cover; }
+  .card .body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card .name { font-size: 13.5px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical; overflow: hidden; min-height: 3.75em; }
+  .card .price { font-weight: 800; font-size: 15.5px; margin-top: auto; }
+  .badge { position: absolute; top: 8px; left: 8px; background: var(--red); color: #fff; font-size: 10.5px; font-weight: 800;
+    padding: 3px 7px; border-radius: 8px; letter-spacing: .3px; }
+  .add { height: 36px; border-radius: 11px; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; }
+  .add:active { background: var(--brand-dark); }
+  .step { display: flex; align-items: center; justify-content: space-between; height: 36px; border-radius: 11px;
+    background: rgba(70,147,42,.12); color: var(--brand); font-weight: 800; }
+  .step button { width: 40px; height: 36px; font-size: 20px; font-weight: 800; color: var(--brand); }
+  .empty { text-align: center; color: var(--hint); padding: 40px 20px; }
+  .more { height: 1px; }
+
+  /* ---------- sheet ---------- */
+  .veil { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; opacity: 0; pointer-events: none; transition: .2s; }
+  .veil.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: var(--card); border-radius: 22px 22px 0 0;
+    max-height: 92vh; overflow-y: auto; transform: translateY(105%); transition: transform .25s ease; padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .sheet.on { transform: none; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 8px auto; }
+  .sheet .hero-img { width: 100%; max-width: 420px; display: block; margin: 0 auto; aspect-ratio: 1/1; object-fit: cover; }
+  .sheet .inner { padding: 12px 16px; }
+  .sheet h2 { font-size: 19px; margin: 4px 0 6px; }
+  .sheet .p { font-size: 22px; font-weight: 800; margin: 6px 0 10px; }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--bg); font-size: 12.5px; margin: 0 6px 6px 0; color: var(--hint); }
+  .pill.rx { background: rgba(224,58,43,.12); color: var(--red); font-weight: 700; }
+  .box { background: var(--bg); border-radius: 14px; padding: 12px 14px; margin: 10px 0; font-size: 14.5px; }
+  .box h4 { margin: 0 0 6px; font-size: 14px; }
+  .warn { background: rgba(240,170,40,.14); border-radius: 14px; padding: 10px 14px; font-size: 13px; margin: 10px 0; }
+  .x { position: absolute; right: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,.35);
+    color: #fff; font-size: 18px; z-index: 2; }
+
+  /* ---------- cart ---------- */
+  .cart-line { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .cart-line img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; background: #f6f7f5; }
+  .cart-line .nm { flex: 1; font-size: 14px; font-weight: 600; }
+  .cart-line .sm { color: var(--hint); font-size: 13px; font-weight: 500; margin-top: 2px; }
+  .cart-line .step { width: 110px; flex: none; }
+  .total { display: flex; justify-content: space-between; font-size: 17px; font-weight: 800; padding: 14px 0 4px; }
+
+  /* ---------- floating cart (Telegram'dan tashqarida) ---------- */
+  .fab { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; height: 54px;
+    border-radius: 16px; background: var(--brand); color: #fff; font-weight: 800; font-size: 16px; display: none;
+    box-shadow: 0 6px 20px rgba(70,147,42,.35); }
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px); background: rgba(20,20,20,.88);
+    color: #fff; padding: 9px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: .2s; z-index: 60; pointer-events: none; }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+  .skeleton { background: linear-gradient(90deg, var(--line) 25%, transparent 50%, var(--line) 75%); background-size: 200% 100%;
+    animation: sh 1.2s infinite; border-radius: var(--radius); height: 250px; }
+  @keyframes sh { to { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brandrow">
+    <img src="logo.png" alt="">
+    <div><div class="t1">911 Dorixona</div><div class="t2" id="sub">Onlayn dorixona · Marhamat</div></div>
+  </div>
+  <label class="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Dori nomi yoki belgi: «paratsetamol», «yo'tal»" autocomplete="off" enterkeyhint="search">
+    <button class="clear" id="qx" aria-label="Tozalash">✕</button>
+  </label>
+  <div class="chips" id="chips"></div>
+</div>
+
+<div class="hero" id="hero"><b>Sog'ligingiz — bizning g'amimiz</b><span>Narxi va yo'riqnomasi bilan dorilar. Buyurtma bering — farmatsevtimiz qo'ng'iroq qiladi.</span></div>
+<div class="meta"><span id="count"></span>
+  <select id="sort"><option value="pop">Saralash: tavsiya</option><option value="cheap">Arzonroq</option><option value="exp">Qimmatroq</option></select>
+</div>
+<div class="grid" id="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+<div class="more" id="more"></div>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet"></div>
+<button class="fab" id="fab"></button>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const inTg = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== "unknown");
+  if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("secondary_bg_color"); } catch (e) {} }
+
+  const $ = s => document.querySelector(s);
+  const fmt = n => n.toLocaleString("ru-RU").replace(/,/g, " ") + " so'm";
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const haptic = t => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t || "light"); } catch (e) {} };
+
+  // ---- kirill → lotin va o'xshash harflarni birlashtirish (qidiruv uchun) ----
+  const CYR = { "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"j","з":"z","и":"i","й":"y","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"x","ц":"ts","ч":"ch","ш":"sh","щ":"sh","ъ":"","ы":"i","ь":"","э":"e","ю":"yu","я":"ya","ў":"o","қ":"q","ғ":"g","ҳ":"h" };
+  const norm = s => {
+    s = (s || "").toLowerCase().replace(/[‘’ʻʼ`']/g, "");
+    s = [...s].map(ch => CYR[ch] ?? ch).join("");
+    s = s.replace(/ts/g, "s").replace(/c/g, "s").replace(/x/g, "h").replace(/q/g, "k").replace(/w/g, "v").replace(/ph/g, "f");
+    s = s.replace(/[^a-z0-9 ]+/g, " ").replace(/(.)\1+/g, "$1");
+    return s.replace(/\s+/g, " ").trim();
+  };
+
+  let DATA = null, CATS = {}, ITEMS = [], BYID = {};
+  let state = { cat: 0, q: "", sort: "pop", shown: 0, list: [] };
+  let cart = {};
+  try { cart = JSON.parse(localStorage.getItem("cart911") || "{}"); } catch (e) {}
+  const saveCart = () => { try { localStorage.setItem("cart911", JSON.stringify(cart)); } catch (e) {} };
+
+  fetch("data/products.json", { cache: "no-cache" }).then(r => r.json()).then(d => {
+    DATA = d;
+    d.cats.forEach(c => CATS[c.id] = c.n);
+    ITEMS = d.items;
+    ITEMS.forEach(it => { BYID[it.id] = it; it._k = norm(it.n + " " + it.a); it._d = norm(it.d); });
+    for (const id in cart) if (!BYID[id]) delete cart[id];
+    $("#sub").textContent = `${ITEMS.length}+ dori va mahsulot · Marhamat`;
+    renderChips(); apply(); updateCartUI();
+  }).catch(() => { $("#grid").innerHTML = '<div class="empty">Katalogni yuklab bo\'lmadi. Internetni tekshiring.</div>'; });
+
+  // ---------- bo'limlar ----------
+  function renderChips() {
+    const counts = {};
+    ITEMS.forEach(i => counts[i.c] = (counts[i.c] || 0) + 1);
+    const chips = [`<button class="chip on" data-c="0">Hammasi</button>`]
+      .concat(DATA.cats.filter(c => counts[c.id]).map(c => `<button class="chip" data-c="${c.id}">${esc(c.n)}</button>`));
+    $("#chips").innerHTML = chips.join("");
+    $("#chips").onclick = e => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b));
+      state.cat = +b.dataset.c; haptic(); apply(); window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  }
+
+  // ---------- qidiruv va filtr ----------
+  function apply() {
+    const q = norm(state.q);
+    // qidiruvda hamma bo'limlardan qidiramiz
+    let list = q ? ITEMS : ITEMS.filter(i => !state.cat || i.c === state.cat);
+    if (q) {
+      const words = q.split(" ");
+      const byName = list.filter(i => words.every(w => i._k.includes(w)));
+      // nomda kam topilsa, «nima uchun» tavsifidan ham qo'shamiz (belgi bo'yicha qidiruv: «yo'tal», «isitma»)
+      const inName = new Set(byName.map(i => i.id));
+      const byDesc = byName.length >= 6 ? [] : list.filter(i => !inName.has(i.id) && words.every(w => i._d.includes(w)));
+      list = byName.concat(byDesc.sort((a, b) => score(b) - score(a)));
+      if (!list.length) { list = fuzzy(q, 0); state.fuzzy = list.length > 0; } else state.fuzzy = false;
+    }
+    if (state.sort === "pop" && !q) list = list.slice().sort((a, b) => score(b) - score(a) || a.n.localeCompare(b.n));
+    else if (state.sort === "cheap") list = list.slice().sort((a, b) => a.p - b.p);
+    else if (state.sort === "exp") list = list.slice().sort((a, b) => b.p - a.p);
+    state.list = list; state.shown = 0;
+    $("#grid").innerHTML = "";
+    $("#hero").style.display = (q || state.cat) ? "none" : "";
+    $("#count").textContent = list.length ? (q ? (state.fuzzy ? `🤔 Shuni nazarda tutyapsizmi?` : `«${state.q}» — ${list.length} ta`) : `${list.length} ta mahsulot`) : "";
+    if (!list.length) {
+      $("#grid").innerHTML = `<div class="empty" style="grid-column:1/-1">😔 Hech narsa topilmadi.<br>Nomini boshqacha yozib ko'ring yoki botda farmatsevtga yozing.</div>`;
+      return;
+    }
+    more();
+  }
+
+  // «Tavsiya» tartibi: yo'riqnomasi to'liq, retseptsiz, keng tarqalgan dorilar oldinda
+  const score = i => (i.a ? 4 : 0) + (i.rx ? 0 : 2) + (/№|mg|ml/.test(i.n) ? 1 : 0);
+
+  // Xato yozilgan nom uchun: har bir so'z bilan Levenshtein o'xshashligi («nurafen» → «nurofen»)
+  function lev(a, b) {
+    const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  }
+  function fuzzy(q, cat) {
+    const qw = q.split(" ").filter(w => w.length >= 3); if (!qw.length) return [];
+    const res = [];
+    for (const it of ITEMS) {
+      if (cat && it.c !== cat) continue;
+      if (!it._w) it._w = [...new Set(it._k.split(" ").filter(w => w.length >= 3))];
+      let total = 0;
+      for (const w of qw) {
+        let best = 0;
+        for (const x of it._w) {
+          const y = x.length > w.length + 2 ? x.slice(0, w.length) : x;   // uzun so'zning boshi bilan ham solishtiramiz
+          const sim = 1 - lev(w, y) / Math.max(w.length, y.length);
+          if (sim > best) best = sim;
+        }
+        total += best;
+      }
+      const sc = total / qw.length;
+      if (sc >= 0.72) res.push([sc, it]);
+    }
+    return res.sort((a, b) => b[0] - a[0]).slice(0, 30).map(x => x[1]);
+  }
+
+  function cardHTML(i) {
+    const q = cart[i.id] || 0;
+    return `<div class="card" data-id="${i.id}">
+      ${i.rx ? '<span class="badge">RETSEPT</span>' : ""}
+      <img class="pic" loading="lazy" src="${i.img ? "img/" + i.img : "logo.png"}" alt="">
+      <div class="body">
+        <div class="name">${esc(i.n)}</div>
+        <div class="price">${fmt(i.p)}</div>
+        ${q ? stepHTML(i.id, q) : `<button class="add" data-add="${i.id}">Savatga</button>`}
+      </div></div>`;
+  }
+  const stepHTML = (id, q) => `<div class="step"><button data-dec="${id}">−</button><span>${q}</span><button data-inc="${id}">+</button></div>`;
+
+  function more() {
+    const next = state.list.slice(state.shown, state.shown + 40);
+    $("#grid").insertAdjacentHTML("beforeend", next.map(cardHTML).join(""));
+    state.shown += next.length;
+  }
+  new IntersectionObserver(es => { if (es[0].isIntersecting && state.shown && state.shown < state.list.length) more(); },
+    { rootMargin: "600px" }).observe($("#more"));
+
+  let t;
+  $("#q").addEventListener("input", e => {
+    state.q = e.target.value; $("#qx").style.display = state.q ? "block" : "none";
+    clearTimeout(t); t = setTimeout(apply, 180);
+  });
+  $("#qx").onclick = e => { e.preventDefault(); $("#q").value = ""; state.q = ""; $("#qx").style.display = "none"; apply(); };
+  $("#sort").onchange = e => { state.sort = e.target.value; apply(); };
+
+  // ---------- savat amallari ----------
+  function setQty(id, q) {
+    const it = BYID[id]; if (!it) return;
+    q = Math.max(0, Math.min(q, it.s || 999));
+    if (q) cart[id] = q; else delete cart[id];
+    saveCart(); updateCartUI();
+    document.querySelectorAll(`.card[data-id="${id}"] .body`).forEach(b => {
+      const old = b.querySelector(".add, .step");
+      old.outerHTML = q ? stepHTML(id, q) : `<button class="add" data-add="${id}">Savatga</button>`;
+    });
+  }
+  document.addEventListener("click", e => {
+    const a = e.target.closest("[data-add]"), inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]");
+    if (a) { setQty(+a.dataset.add, 1); haptic("medium"); toast("✅ Savatga qo'shildi"); return; }
+    if (inc) { setQty(+inc.dataset.inc, (cart[inc.dataset.inc] || 0) + 1); haptic(); refreshSheet(); return; }
+    if (dec) { setQty(+dec.dataset.dec, (cart[dec.dataset.dec] || 0) - 1); haptic(); refreshSheet(); return; }
+    const card = e.target.closest(".card");
+    if (card && !e.target.closest("button")) openProduct(+card.dataset.id);
+  });
+
+  const cartCount = () => Object.values(cart).reduce((a, b) => a + b, 0);
+  const cartSum = () => Object.entries(cart).reduce((s, [id, q]) => s + (BYID[id] ? BYID[id].p * q : 0), 0);
+
+  // ---------- pastki tugma (Telegram MainButton yoki o'zimizniki) ----------
+  let mainAction = null;
+  function setMain(text, action) {
+    mainAction = action;
+    if (inTg) {
+      if (!text) { tg.MainButton.hide(); return; }
+      tg.MainButton.setParams({ text, color: "#46932a", text_color: "#ffffff", is_visible: true, is_active: true });
+    } else {
+      $("#fab").style.display = text ? "block" : "none"; $("#fab").textContent = text || "";
+    }
+  }
+  if (inTg) tg.MainButton.onClick(() => mainAction && mainAction());
+  $("#fab").onclick = () => mainAction && mainAction();
+
+  let view = "list";
+  function updateCartUI() {
+    if (view === "list") {
+      const n = cartCount();
+      setMain(n ? `🛒 Savat · ${n} ta · ${fmt(cartSum())}` : "", openCart);
+    } else if (view === "cart") {
+      const n = cartCount();
+      setMain(n ? `✅ Buyurtma berish · ${fmt(cartSum())}` : "", checkout);
+    } else if (view === "product") {
+      const n = cartCount();
+      setMain(n ? `🛒 Savatga o'tish · ${n} ta` : "", openCart);
+    }
+  }
+
+  // ---------- oyna (sheet) ----------
+  let sheetFor = null;
+  function openSheet(html, kind) {
+    $("#sheet").innerHTML = `<div class="grab"></div>` + html;
+    $("#sheet").classList.add("on"); $("#veil").classList.add("on");
+    document.body.style.overflow = "hidden";
+    view = kind; updateCartUI();
+    if (inTg) { tg.BackButton.show(); }
+  }
+  function closeSheet() {
+    $("#sheet").classList.remove("on"); $("#veil").classList.remove("on");
+    document.body.style.overflow = ""; sheetFor = null;
+    view = "list"; updateCartUI();
+    if (inTg) tg.BackButton.hide();
+  }
+  $("#veil").onclick = closeSheet;
+  if (inTg) tg.BackButton.onClick(closeSheet);
+
+  function openProduct(id) {
+    const i = BYID[id]; if (!i) return; sheetFor = ["product", id]; haptic();
+    const q = cart[id] || 0;
+    openSheet(`
+      <button class="x" onclick="document.getElementById('veil').click()">✕</button>
+      <img class="hero-img" src="${i.img ? "img/" + i.img : "logo.png"}" alt="">
+      <div class="inner">
+        <span class="pill">${esc(CATS[i.c] || "")}</span>${i.rx ? '<span class="pill rx">🧾 Retsept bilan</span>' : ""}
+        <h2>${esc(i.n)}</h2>
+        <div class="p">${fmt(i.p)}</div>
+        <div id="pstep">${q ? stepHTML(id, q) : `<button class="add" style="width:100%;height:46px;font-size:16px" data-add="${id}">Savatga qo'shish</button>`}</div>
+        ${i.d ? `<div class="box"><h4>🎯 Nima uchun</h4>${esc(i.d)}</div>` : ""}
+        ${i.i ? `<div class="box"><h4>📖 Qanday ishlatiladi</h4>${esc(i.i)}</div>` : ""}
+        ${i.rx ? `<div class="warn">🧾 Bu dori retsept bilan beriladi. Buyurtmada bot shifokor retseptining rasmini so'raydi.</div>` : ""}
+        <div class="warn">⚠️ Qisqacha ma'lumot. Ishlatishdan oldin farmatsevt va shifokor bilan maslahatlashing. To'liq yo'riqnoma qadoq ichida.</div>
+      </div>`, "product");
+  }
+
+  function openCart() {
+    sheetFor = ["cart"]; haptic();
+    const ids = Object.keys(cart);
+    const lines = ids.map(id => {
+      const i = BYID[id];
+      return `<div class="cart-line">
+        <img src="${i.img ? "img/" + i.img : "logo.png"}" alt="">
+        <div class="nm">${esc(i.n)}${i.rx ? ' <span class="pill rx" style="padding:1px 6px;margin:0">Rx</span>' : ""}<div class="sm">${fmt(i.p)} × ${cart[id]} = <b>${fmt(i.p * cart[id])}</b></div></div>
+        ${stepHTML(id, cart[id])}
+      </div>`;
+    }).join("");
+    openSheet(`<div class="inner">
+      <h2>🛒 Savat</h2>
+      ${ids.length ? lines + `<div class="total"><span>Jami</span><span>${fmt(cartSum())}</span></div>
+        <div class="warn">📞 Buyurtmadan keyin farmatsevtimiz siz bilan bog'lanib, mavjudligi va narxini tasdiqlaydi.</div>
+        <button class="add" style="width:100%;height:44px;background:transparent;color:var(--red)" id="clr">Savatni tozalash</button>`
+        : `<div class="empty">Savat bo'sh. Dori tanlang 💊</div>`}
+    </div>`, "cart");
+    const clr = $("#clr"); if (clr) clr.onclick = () => { cart = {}; saveCart(); apply(); openCart(); updateCartUI(); };
+  }
+
+  function refreshSheet() {
+    if (!sheetFor) return;
+    if (sheetFor[0] === "cart") openCart();
+    else if (sheetFor[0] === "product") {
+      const id = sheetFor[1], q = cart[id] || 0;
+      $("#pstep").innerHTML = q ? stepHTML(id, q) : `<button class="add" style="width:100%;height:46px;font-size:16px" data-add="${id}">Savatga qo'shish</button>`;
+    }
+  }
+  // mahsulot oynasida «Savatga qo'shish» bosilganda tugmani yangilash
+  document.addEventListener("click", e => { if (e.target.closest("[data-add]") && sheetFor && sheetFor[0] === "product") setTimeout(refreshSheet, 0); });
+
+  function checkout() {
+    const items = Object.entries(cart).map(([id, q]) => [+id, q]);
+    if (!items.length) return;
+    const payload = JSON.stringify({ t: "order", items });
+    if (inTg && tg.sendData) {
+      try {
+        tg.sendData(payload);            // ilova yopiladi, buyurtma botga keladi
+        cart = {}; saveCart();
+        return;
+      } catch (e) {}
+    }
+    const msg = "Buyurtma berish uchun ilovani botdagi «🛍 Onlayn do'kon» tugmasi orqali oching.";
+    if (tg && tg.showAlert) tg.showAlert(msg); else alert(msg);
+  }
+
+  function toast(s) { const el = $("#toast"); el.textContent = s; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 1300); }
+})();
+</script>
+</body>
+</html>
