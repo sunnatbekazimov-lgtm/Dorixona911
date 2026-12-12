@@ -199,13 +199,14 @@
   function prepRU(d) {
     const low = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [apos(k).toLowerCase(), v]));
     const keep = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [apos(k), v]));
-    RU = { cats: keep(d.categories), desc: keep(d.descriptions), sent: keep(d.sentences), ph: low(d.name_phrases), w: low(d.name_words) };
+    RU = { cats: keep(d.categories), desc: keep(d.descriptions), sent: keep(d.sentences), ph: low(d.name_phrases), w: low(d.name_words), names: keep(d.names) };
     const keys = Object.keys(RU.ph).sort((a, b) => b.length - a.length).map(escRe);
     if (keys.length) phraseRe = new RegExp("(^|[^\\w'])(" + keys.join("|") + ")(?![\\w'])", "gi");
   }
   const bySent = s => apos(s).split(/(?<=[.!?])\s+/).map(x => RU.sent[x] || x).join(" ");
   const tName = s => {
     if (!RU) return s;
+    if (RU.names[apos(s)]) return RU.names[apos(s)];  // tayyor ruscha nom (kirillda)
     let r = apos(s);
     if (phraseRe) r = r.replace(phraseRe, (m, pre, ph) => pre + (RU.ph[ph.toLowerCase()] || ph));
     r = r.replace(/(\d)(\s?)(mkg|mg|ml|kg|sm|me|g|l|dona|ta)\b/gi, (m, d, sp, u) => d + sp + UNITS[u.toLowerCase()]);
