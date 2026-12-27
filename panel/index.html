@@ -701,6 +701,7 @@ function symStage(){
 
 // ------------------------------------------------------------ umumiy
 function render(){
+  if (typing()){ LATER = true; return; }
   const y = window.scrollY;
   ({home:renderHome, trade:renderTrade, rz:renderRz, an:renderAn, set:renderSet})[TAB]();
   const age = Math.round((nowS() - D.t)/60), st = $('stale');
@@ -722,9 +723,13 @@ setInterval(() => {
   if (TAB === 'home') renderSessions();
   const la = $('liveAge'); if (la && LIVE.at){ const s = Math.round((Date.now() - LIVE.at)/1000); la.textContent = s < 3 ? 'hozir' : s + ' soniya oldin'; }
 }, 1000);
-setInterval(() => { if (LIVE.on && !document.hidden && !$('sheet').classList.contains('on') && !pendingCount()) liveSnap(true); }, 5000);
+setInterval(() => { if (LIVE.on && !document.hidden && !$('sheet').classList.contains('on') && !pendingCount() && !typing()) liveSnap(true); }, 5000);
 document.addEventListener('visibilitychange', () => { if (LIVE.on && !document.hidden) liveSnap(true); });
-window.addEventListener('resize', () => D && render());
+// yozayotganda sahifa qayta chizilmaydi (aks holda maydon yo'qolib, klaviatura yopiladi)
+const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); };
+let LATER = false;
+window.addEventListener('resize', () => { if (!D) return; if (typing()) LATER = true; else render(); });
+document.addEventListener('focusout', () => setTimeout(() => { if (LATER && !typing()){ LATER = false; render(); } }, 250));
 
 (async () => {
   if (LIVE.api && IN_TG && tg.initData){            // chap pastdagi 📱 Panel tugmasi — jonli rejim
