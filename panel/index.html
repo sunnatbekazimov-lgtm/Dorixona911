@@ -376,6 +376,14 @@ function renderHome(){
     <div id="sessions"></div>
   </div>
 
+  ${(() => { const S = D.soya; if (!S) return ''; const best = S.rows.filter(r => r.live && r.live.n).sort((a,b) => b.live.sum - a.live.sum)[0]
+      || S.rows.filter(r => r.hist && r.hist.n).sort((a,b) => b.hist.sum - a.hist.sum)[0]; if (!best) return '';
+    const o = best.live && best.live.n ? best.live : best.hist;
+    return `<div class="card" onclick="TAB='an';AN='rey';document.querySelector('#tabs button[data-t=an]').click()" style="cursor:pointer">
+      <div class="row"><h3 style="margin:0">🏆 Yetakchi strategiya</h3><span class="muted small">${best.live && best.live.n ? 'jonli' : '365 kun'} ›</span></div>
+      <div class="row" style="margin-top:8px"><b>${esc(best.t)}</b><b class="${cls(o.sum)}">${o.sum>0?'+':''}${o.sum}R</b></div>
+      <div class="muted small">${o.n} savdo · PF ${o.pf ?? '∞'} · ${S.rows.length} ta strategiya solishtirilmoqda</div></div>`; })()}
+
   <div class="card">
     <h3>🤖 11 agent — jonli holat</h3>
     <div class="grid g2">${(D.ag||[]).map((a,i) => `<div class="agent"><span class="dot ${['g','a','r'][a[0]]}"></span>
@@ -520,11 +528,52 @@ function renderRz(){
 }
 
 // ------------------------------------------------------------ 📊 TAHLIL
-let AN = 'stat';
+let AN = 'rey', REY = 'live';
+function spark(id, pts){
+  const r = canvasCtx(id, 42); if (!r) return; const [x, W, H] = r;
+  if (!pts || pts.length < 2){ x.fillStyle = cssv('--muted'); x.font = '11px -apple-system,sans-serif'; x.fillText('hali savdo yo‘q', 2, H/2+4); return; }
+  const mn = Math.min(0, ...pts), mx = Math.max(0, ...pts), sp = (mx - mn) || 1;
+  const X = i => 2 + i*(W-4)/(pts.length-1), Y = v => H-3 - (v-mn)/sp*(H-6);
+  x.strokeStyle = 'rgba(127,127,127,.3)'; x.setLineDash([3,3]); x.beginPath(); x.moveTo(0, Y(0)); x.lineTo(W, Y(0)); x.stroke(); x.setLineDash([]);
+  const col = pts[pts.length-1] >= 0 ? '#22c55e' : '#ef4444';
+  x.beginPath(); pts.forEach((v,i) => i ? x.lineTo(X(i),Y(v)) : x.moveTo(X(i),Y(v))); x.strokeStyle = col; x.lineWidth = 2; x.stroke();
+}
+function reyHTML(){
+  const S = D.soya; if (!S) return '<div class="card"><div class="empty">Soya rejimi hali ishga tushmagan</div></div>';
+  const key = REY, rows = S.rows.slice().sort((a,b) => {
+    const A = (a[key]||{}).sum ?? -1e9, B = (b[key]||{}).sum ?? -1e9; return B - A; });
+  const days = S.since ? Math.max(0, Math.floor((nowS() - S.since)/86400)) : 0;
+  const medal = i => ['🥇','🥈','🥉'][i] || `<span class="muted">${i+1}.</span>`;
+  const stat = (o) => !o || o.n == null ? '<span class="muted">hisoblanmoqda…</span>' : !o.n ? '<span class="muted">savdo yo‘q</span>' :
+    `<b class="${cls(o.sum)}">${o.sum>0?'+':''}${o.sum}R</b> <span class="muted small">· ${o.n} savdo · PF ${o.pf ?? '∞'} · DD ${o.dd}R</span>`;
+  return `<div class="card">
+    <div class="row"><h3 style="margin:0">🏆 Strategiyalar reytingi</h3>
+      <div class="sw ${S.on?'on':''}" onclick="ask('${S.on?'Soya rejimi to‘xtatilsinmi?':'Soya rejimi yoqilsinmi?'}',{cmd:'soya',on:${S.on?0:1}})"></div></div>
+    <div class="muted small" style="margin-top:6px">${rows.length} ta strategiya jonli narxlarda <b>virtual</b> savdo qilyapti (buyurtma yuborilmaydi). Haqiqiy savdoni faqat ⭐ asosiysi ochadi.
+      ${S.since ? `Jonli sinov: <b>${days} kun</b>.` : ''}</div>
+    <div class="seg" style="margin:10px 0 0">
+      <button class="${REY==='live'?'on':''}" onclick="REY='live';hap('sel');render()">🟢 Jonli</button>
+      <button class="${REY==='hist'?'on':''}" onclick="REY='hist';hap('sel');render()">📜 Tarix (365 kun)</button></div>
+  </div>
+  ${REY==='live' && days < 14 ? '<div class="info" style="margin-bottom:12px">⏳ Ishonchli xulosa uchun kamida 2–4 hafta jonli natija kerak. Hozircha 📜 Tarix ham qarab turing.</div>' : ''}
+  ${rows.map((r,i) => { const o = r[key] || {}, other = r[key==='live'?'hist':'live'] || {}, cur = r.id === 'joriy';
+    return `<div class="card" style="${cur?'outline:2px solid var(--accent);outline-offset:-2px':''}">
+      <div class="row"><div style="min-width:0"><span style="font-size:18px">${medal(i)}</span> <b>${esc(r.t)}</b></div>
+        ${cur ? '<span class="pill v">⭐ asosiy</span>' : (r.live.open ? `<span class="pill a">${r.live.open} ochiq</span>` : '')}</div>
+      <div style="margin-top:6px">${stat(o)}</div>
+      <canvas id="sp_${r.id}" style="margin-top:6px"></canvas>
+      <div class="muted small">${key==='live'?'📜 Tarix':'🟢 Jonli'}: ${other && other.n ? `${other.sum>0?'+':''}${other.sum}R · ${other.n} savdo · PF ${other.pf ?? '∞'}` : '—'}</div>
+      <div class="chips" style="margin-top:8px">${r.sys.map(x => `<span class="chip small" style="padding:3px 8px">${esc(x)}${(r.miss||[]).includes(x.replace('·H4',''))?' ⚠️':''}</span>`).join('')}</div>
+      ${(r.miss||[]).length ? `<div class="muted small" style="margin-top:4px">⚠️ Brokerda topilmadi: ${esc(r.miss.join(', '))}</div>` : ''}
+      ${!cur ? `<button class="sm" style="width:100%;margin-top:10px" onclick="ask('«${esc(r.t)}» asosiy strategiya qilinsinmi? Bot haqiqiy savdoni shu qoidalar bilan ochadi (demo hisobda). Ochiq savdolar o‘z stopi bilan davom etadi.',{cmd:'promote',id:'${r.id}'})">⭐ Asosiy qilish</button>` : ''}
+    </div>`;}).join('')}
+  <div class="muted small" style="text-align:center;margin-bottom:12px">R — bitta savdo riski. +10R = har savdoda 1% risk bilan taxminan +10%.</div>`;
+}
 function renderAn(){
-  const segs = [['stat','📊 Statistika'],['tm','⏳ Time Machine'],['calc','🧮 Kalkulyator']];
+  const segs = [['rey','🏆 Reyting'],['stat','📊 Statistika'],['tm','⏳ Sinov'],['calc','🧮 Hisob']];
   let body = '';
-  if (AN === 'stat'){
+  if (AN === 'rey') body = reyHTML();
+  else if (AN === 'stat'){
     const s = D.st || {}, days = D.days || [], wd = s.wd || [0,0,0,0,0,0,0];
     body = !s.n ? '<div class="card"><div class="empty">Hali yopilgan savdo yo‘q — statistika savdolardan keyin chiqadi</div></div>' : `
     <div class="card"><h3>🧾 Umumiy <span class="muted">${s.n} savdo</span></h3>
@@ -573,6 +622,7 @@ function renderAn(){
     barChart('cWd', (D.st.wd||[]), ['Du','Se','Ch','Pa','Ju','Sh','Ya'], 110);
   }
   if (AN === 'calc') calc();
+  if (AN === 'rey' && D.soya) D.soya.rows.forEach(r => spark('sp_' + r.id, ((r[REY]||{}).curve) || []));
 }
 
 const CS = {XAUUSD:[100,'oltin: 1 lot = 100 untsiya'], GER40:[1,'DAX: 1 lot = 1 €/punkt'], EURUSD:[100000,'forex: 1 lot = 100 000'], custom:[1,'']};
