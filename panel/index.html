@@ -2,244 +2,670 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Tred Yordamchi — Panel</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root{
-    --bg: var(--tg-theme-bg-color,#0f1115); --card: var(--tg-theme-secondary-bg-color,#181b22);
-    --text: var(--tg-theme-text-color,#e9edf3); --muted: var(--tg-theme-hint-color,#8a93a3);
-    --accent: var(--tg-theme-button-color,#3b82f6); --accent-text: var(--tg-theme-button-text-color,#fff);
-    --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --line: rgba(127,127,127,.18);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,Segoe UI,sans-serif;padding:12px 12px 28px}
-  .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .muted{color:var(--muted);font-size:13px}
-  .big{font-size:30px;font-weight:700;letter-spacing:-.5px}
-  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(127,127,127,.15)}
-  .pill.g{background:rgba(34,197,94,.15);color:var(--green)} .pill.r{background:rgba(239,68,68,.15);color:var(--red)}
-  .pill.a{background:rgba(245,158,11,.15);color:var(--amber)}
-  .pos{color:var(--green)} .neg{color:var(--red)}
-  h3{margin:0 0 10px;font-size:15px}
-  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-  .stat{background:rgba(127,127,127,.08);border-radius:12px;padding:10px;text-align:center}
-  .stat b{display:block;font-size:17px}
-  .item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
-  .item:first-of-type{border-top:0}
-  .tag{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;margin-right:6px}
-  .tag.b{background:rgba(34,197,94,.18);color:var(--green)} .tag.s{background:rgba(239,68,68,.18);color:var(--red)}
-  canvas{width:100%;height:150px;display:block}
-  .bar{height:10px;border-radius:99px;background:rgba(127,127,127,.18);overflow:hidden;margin:8px 0}
-  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:99px}
-  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  button{border:0;border-radius:12px;padding:13px 10px;font-size:15px;font-weight:600;background:rgba(127,127,127,.14);color:var(--text)}
-  button.p{background:var(--accent);color:var(--accent-text)} button.d{background:rgba(239,68,68,.16);color:var(--red)}
-  button:active{opacity:.7}
-  .stepper{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
-  .stepper:first-of-type{border-top:0}
-  .stepper div{display:flex;align-items:center;gap:10px}
-  .stepper button{padding:6px 14px;font-size:18px;border-radius:10px}
-  .stepper b{min-width:56px;text-align:center}
-  .empty{color:var(--muted);text-align:center;padding:8px 0}
-  .warn{background:rgba(245,158,11,.12);color:var(--amber);border-radius:12px;padding:10px;font-size:13px;margin-bottom:12px}
-  #err{display:none}
+:root{
+  --bg:var(--tg-theme-bg-color,#0b0d12); --card:var(--tg-theme-secondary-bg-color,#151922);
+  --text:var(--tg-theme-text-color,#eef1f6); --muted:var(--tg-theme-hint-color,#8b94a5);
+  --accent:var(--tg-theme-button-color,#3b82f6); --accent-text:var(--tg-theme-button-text-color,#fff);
+  --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --violet:#a855f7; --line:rgba(127,127,127,.16);
+  --soft:rgba(127,127,127,.09); --soft2:rgba(127,127,127,.15);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",sans-serif;padding:12px 12px calc(86px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.col{display:flex;flex-direction:column;gap:2px}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12px}
+.big{font-size:32px;font-weight:750;letter-spacing:-.6px;line-height:1.1}
+h3{margin:0 0 10px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+h3 .muted{font-weight:500;margin-left:auto}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:650;background:var(--soft2);white-space:nowrap}
+.pill.g{background:rgba(34,197,94,.15);color:var(--green)} .pill.r{background:rgba(239,68,68,.15);color:var(--red)}
+.pill.a{background:rgba(245,158,11,.15);color:var(--amber)} .pill.v{background:rgba(168,85,247,.15);color:var(--violet)}
+.pos{color:var(--green)} .neg{color:var(--red)}
+.grid{display:grid;gap:8px}
+.g2{grid-template-columns:1fr 1fr} .g3{grid-template-columns:1fr 1fr 1fr} .g4{grid-template-columns:repeat(4,1fr)}
+.stat{background:var(--soft);border-radius:14px;padding:10px 8px;text-align:center}
+.stat b{display:block;font-size:17px;margin:2px 0}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0;padding-top:2px}
+.tag{font-size:11px;font-weight:750;padding:2px 6px;border-radius:6px;margin-right:6px}
+.tag.b{background:rgba(34,197,94,.18);color:var(--green)} .tag.s{background:rgba(239,68,68,.18);color:var(--red)}
+canvas{width:100%;display:block}
+.bar{height:8px;border-radius:99px;background:var(--soft2);overflow:hidden;margin:6px 0;position:relative}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--green))}
+button{border:0;border-radius:12px;padding:12px 10px;font:inherit;font-size:14px;font-weight:650;background:var(--soft2);color:var(--text);cursor:pointer}
+button.p{background:var(--accent);color:var(--accent-text)} button.d{background:rgba(239,68,68,.15);color:var(--red)}
+button.g{background:rgba(34,197,94,.15);color:var(--green)} button.sm{padding:7px 11px;font-size:13px;border-radius:10px}
+button:active{transform:scale(.97);opacity:.8} button:disabled{opacity:.4}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.stepper:first-of-type{border-top:0}
+.stepper .lbl{flex:1;min-width:0} .stepper .lbl small{display:block;color:var(--muted);font-size:12px}
+.stepper .ctl{display:flex;align-items:center;gap:6px}
+.stepper button{padding:5px 0;width:34px;font-size:18px;border-radius:10px}
+.stepper b{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+.stepper b.ch{color:var(--accent)}
+.sw{position:relative;width:48px;height:28px;border-radius:99px;background:var(--soft2);flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on{background:var(--green)} .sw.on::after{left:23px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 11px;border-radius:99px;background:var(--soft2);font-size:13px;font-weight:600}
+.chip.on{background:var(--accent);color:var(--accent-text)}
+.empty{color:var(--muted);text-align:center;padding:10px 0;font-size:14px}
+.warn{background:rgba(245,158,11,.12);color:var(--amber);border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.info{background:rgba(59,130,246,.1);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.dot.g{background:var(--green);box-shadow:0 0 8px rgba(34,197,94,.7)} .dot.a{background:var(--amber);box-shadow:0 0 8px rgba(245,158,11,.6)} .dot.r{background:var(--red);box-shadow:0 0 8px rgba(239,68,68,.6)}
+.agent{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:8px 10px;min-width:0}
+.agent .t{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent .s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input,select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;font-size:15px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--card) 88%,transparent);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
+.tabs button{background:none;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);border-radius:12px}
+.tabs button span{font-size:21px;line-height:1}
+.tabs button.on{color:var(--accent)}
+.tabs .badge{position:absolute;margin-left:22px;margin-top:-2px;background:var(--red);color:#fff;font-size:10px;border-radius:99px;padding:1px 5px}
+.savebar{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:21;display:none}
+.savebar button{width:100%;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.hero{background:radial-gradient(120% 140% at 0% 0%,rgba(59,130,246,.22),transparent 55%),radial-gradient(120% 140% at 100% 0%,rgba(34,197,94,.16),transparent 55%),var(--card)}
+.ring{position:relative;width:96px;height:96px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+.tl{position:relative;height:22px;border-radius:8px;background:var(--soft);overflow:hidden;margin:4px 0}
+.tl i{position:absolute;top:0;bottom:0;border-radius:6px;opacity:.75}
+.tl .now{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text)}
+.tl em{position:absolute;left:6px;top:2px;font-size:11.5px;font-style:normal;font-weight:650}
+.mono{font-variant-numeric:tabular-nums}
+.sec{display:none} .sec.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#err{display:none}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.kv:first-child{border-top:0}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1;background:none;padding:8px 4px;font-size:13px;border-radius:10px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 </style>
 </head>
 <body>
 <div id="err" class="card"><h3>⚠️ Ma'lumot yo'q</h3><div class="muted">Panelni Telegram'dagi <b>@AsistTredbot</b> ichidan, pastdagi <b>📱 Panel</b> tugmasi orqali oching.</div></div>
 <div id="app" style="display:none">
+  <div id="stale" class="warn" style="display:none"></div>
+  <section class="sec on" id="t-home"></section>
+  <section class="sec" id="t-trade"></section>
+  <section class="sec" id="t-rz"></section>
+  <section class="sec" id="t-an"></section>
+  <section class="sec" id="t-set"></section>
+</div>
+<div class="savebar" id="savebar"><button class="p" onclick="saveAll()">💾 Saqlash</button></div>
+<nav class="tabs" id="tabs" style="display:none">
+  <button data-t="home" class="on"><span>🏠</span>Bosh</button>
+  <button data-t="trade"><span>📈</span>Savdo</button>
+  <button data-t="rz"><span>🚀</span>Razgon</button>
+  <button data-t="an"><span>📊</span>Tahlil</button>
+  <button data-t="set"><span>⚙️</span>Sozlama</button>
+</nav>
 
-  <div class="card">
-    <div class="row">
-      <div><div class="muted" id="acc"></div><div class="big" id="eq"></div></div>
-      <div style="text-align:right"><div id="status"></div><div class="muted" id="algo" style="margin-top:6px"></div></div>
+<script>
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor('secondary_bg_color'); }catch(e){} }
+let D = null, TAB = 'home';
+const P = {set:{}, ops:[]};              // saqlanmagan o'zgarishlar
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (v, d=2) => (v<0?'−':'') + Math.abs(+v||0).toLocaleString('ru-RU',{maximumFractionDigits:d, minimumFractionDigits:0});
+const money = (v, c) => fmt(v) + (c ? ' ' + c : '');
+const signed = (v, c) => (v>0?'+':'') + money(v, c);
+const cls = v => v>0?'pos':(v<0?'neg':'');
+const hap = (k='light') => { try{ tg && tg.HapticFeedback && (k==='sel' ? tg.HapticFeedback.selectionChanged() :
+  ['success','warning','error'].includes(k) ? tg.HapticFeedback.notificationOccurred(k) : tg.HapticFeedback.impactOccurred(k)); }catch(e){} };
+const AG = [['🔌','Ulanish'],['🔍','Skaner'],['📰','Yangiliklar'],['🎯','Kirish nuqtasi'],['🛑','Stop / Take'],['⏳','Time Machine'],
+            ['🧮','Lot kalkulyatori'],['🛡','Risk nazorati'],['⚡','Ijrochi'],['👁','Kuzatuvchi'],['📒','Hisobotchi']];
+const RESULT = {target:'🏁 Maqsad', lock:'🔒 Qulf', stop:'🛑 To‘xtash', time:'⏳ Muddat', manual:'⛔ Qo‘lda', real:'⛔ Real'};
+const PRESETS = {safe:['🟢','Ehtiyotkor','2% · x1.5 · −20%'], mid:['🟡','O‘rtacha','3% · x2 · −30%'], hard:['🔴','Agressiv','5% · x3 · −40%']};
+
+// ------------------------------------------------------------ ma'lumotni ochish (?z= siqilgan, ?d= eski format)
+function b64bytes(h){ const b = h.replace(/-/g,'+').replace(/_/g,'/'); const bin = atob(b + '==='.slice((b.length+3)%4));
+  const u = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return u; }
+async function loadData(){
+  const q = new URLSearchParams(location.search);
+  try{
+    if (q.get('z')){
+      const ds = new DecompressionStream('deflate-raw');
+      const txt = await new Response(new Blob([b64bytes(q.get('z'))]).stream().pipeThrough(ds)).text();
+      return JSON.parse(txt);
+    }
+    if (q.get('d')) return JSON.parse(new TextDecoder().decode(b64bytes(q.get('d'))));
+  }catch(e){ console.error(e); }
+  return null;
+}
+
+// ------------------------------------------------------------ yuborish
+function pendingCount(){ return Object.keys(P.set).length + P.ops.length; }
+function pack(extra){
+  const ops = [];
+  if (Object.keys(P.set).length) ops.push({cmd:'set', v:P.set});
+  ops.push(...P.ops);
+  if (extra) ops.push(extra);
+  return ops.length === 1 ? ops[0] : {cmd:'batch', ops};
+}
+function send(obj){
+  const payload = JSON.stringify(pack(obj));
+  if (!tg || !tg.sendData || !tg.initData){ alert('Bu amal Telegram ichida, 📱 Panel tugmasi orqali ochilganda ishlaydi.\n\n' + payload); return; }
+  hap('medium'); tg.sendData(payload);
+}
+function ask(text, obj){
+  if (tg && tg.showConfirm) tg.showConfirm(text, ok => ok && send(obj));
+  else if (confirm(text)) send(obj);
+}
+function saveAll(){ if (pendingCount()){ hap('success'); send(null); } }
+function updateSave(){
+  const n = pendingCount();
+  if (tg && tg.MainButton && tg.initData){
+    if (n){ tg.MainButton.setText(`💾 Saqlash (${n} o‘zgarish)`); tg.MainButton.show(); } else tg.MainButton.hide();
+  } else { $('savebar').style.display = n ? 'block' : 'none'; $('savebar').firstElementChild.textContent = `💾 Saqlash (${n})`; }
+}
+if (tg && tg.MainButton) tg.MainButton.onClick(saveAll);
+
+// sozlama qiymati: saqlanmagan o'zgarish bo'lsa — o'sha
+const V = k => (k in P.set) ? P.set[k] : D.set[k];
+function setV(k, v){
+  if (v === D.set[k]) delete P.set[k]; else P.set[k] = v;
+  hap('sel'); updateSave(); render();
+}
+function step(k, d, lo, hi, dec){ const v = Math.round(Math.min(hi, Math.max(lo, (+V(k)) + d)) * 10**dec) / 10**dec; setV(k, v); }
+function toggle(k){ setV(k, V(k) ? 0 : 1); }
+function addOp(op, key){ P.ops = P.ops.filter(o => (o._k||'') !== key); op._k = key; P.ops.push(op); hap('sel'); updateSave(); render(); }
+
+// ------------------------------------------------------------ komponentlar
+function stepper(k, label, hint, s, lo, hi, unit='', dec=2){
+  const v = V(k), ch = k in P.set;
+  return `<div class="stepper"><div class="lbl">${label}${hint?`<small>${hint}</small>`:''}</div><div class="ctl">
+    <button onclick="step('${k}',${-s},${lo},${hi},${dec})">−</button><b class="${ch?'ch':''}">${fmt(v,dec)}${unit}</b>
+    <button onclick="step('${k}',${s},${lo},${hi},${dec})">+</button></div></div>`;
+}
+function switchRow(k, label, hint){
+  return `<div class="stepper"><div class="lbl">${label}${hint?`<small>${hint}</small>`:''}</div>
+    <div class="sw ${V(k)?'on':''}" onclick="toggle('${k}')"></div></div>`;
+}
+function chipsRow(k, label, opts, fmtf){
+  return `<div class="stepper"><div class="lbl">${label}</div><div class="chips">${opts.map(o =>
+    `<span class="chip ${V(k)==o?'on':''}" onclick="setV('${k}',${o})">${fmtf(o)}</span>`).join('')}</div></div>`;
+}
+function ring(pct, label){
+  const r = 42, c = 2*Math.PI*r, p = Math.max(0, Math.min(100, pct));
+  return `<div class="ring"><svg width="96" height="96"><circle cx="48" cy="48" r="${r}" stroke="rgba(127,127,127,.18)" stroke-width="9" fill="none"/>
+    <circle cx="48" cy="48" r="${r}" stroke="url(#gr)" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p/100)}"/>
+    <defs><linearGradient id="gr"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#22c55e"/></linearGradient></defs></svg><b>${label}</b></div>`;
+}
+
+// ------------------------------------------------------------ grafiklar
+function cssv(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+function canvasCtx(id, h){
+  const c = $(id); if (!c) return null; const dpr = window.devicePixelRatio || 1;
+  c.style.height = h + 'px'; const W = c.clientWidth, H = h; c.width = W*dpr; c.height = H*dpr;
+  const x = c.getContext('2d'); x.scale(dpr, dpr); return [x, W, H];
+}
+function lineChart(id, pts, h=160){
+  const r = canvasCtx(id, h); if (!r) return; const [x, W, H] = r;
+  if (!pts || pts.length < 2){ x.fillStyle = cssv('--muted'); x.font = '13px -apple-system,sans-serif'; x.textAlign = 'center';
+    x.fillText('Hali yopilgan savdo yo‘q', W/2, H/2); return; }
+  const mn = Math.min(...pts), mx = Math.max(...pts), pad = (mx-mn)*.12 || 1, lo = mn-pad, hi = mx+pad;
+  const X = i => 4 + i*(W-8)/(pts.length-1), Y = v => H-8 - (v-lo)/(hi-lo)*(H-16);
+  // pasayish zonasi (cho'qqidan pastda)
+  let peak = pts[0]; x.fillStyle = 'rgba(239,68,68,.10)';
+  for (let i=1;i<pts.length;i++){ peak = Math.max(peak, pts[i-1]); if (pts[i] < peak){ x.fillRect(X(i-1), Y(peak), X(i)-X(i-1), Y(pts[i])-Y(peak)); } }
+  const up = pts[pts.length-1] >= pts[0], col = up ? '#22c55e' : '#ef4444';
+  const g = x.createLinearGradient(0,0,0,H); g.addColorStop(0, up?'rgba(34,197,94,.30)':'rgba(239,68,68,.30)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  x.beginPath(); pts.forEach((v,i) => i ? x.lineTo(X(i),Y(v)) : x.moveTo(X(i),Y(v))); x.lineTo(X(pts.length-1),H); x.lineTo(X(0),H); x.closePath(); x.fillStyle = g; x.fill();
+  x.beginPath(); pts.forEach((v,i) => i ? x.lineTo(X(i),Y(v)) : x.moveTo(X(i),Y(v))); x.strokeStyle = col; x.lineWidth = 2.2; x.lineJoin = 'round'; x.stroke();
+  x.beginPath(); x.arc(X(pts.length-1), Y(pts[pts.length-1]), 4, 0, 7); x.fillStyle = col; x.fill();
+  x.fillStyle = cssv('--muted'); x.font = '11px -apple-system,sans-serif'; x.textAlign = 'left';
+  x.fillText(fmt(mx,0), 6, 12); x.fillText(fmt(mn,0), 6, H-4);
+}
+function barChart(id, vals, labels, h=130){
+  const r = canvasCtx(id, h); if (!r) return; const [x, W, H] = r;
+  if (!vals.length){ x.fillStyle = cssv('--muted'); x.font = '13px -apple-system,sans-serif'; x.textAlign='center'; x.fillText('Ma‘lumot yo‘q', W/2, H/2); return; }
+  const m = Math.max(1, ...vals.map(Math.abs)), mid = labels ? (H-14)/2 : H/2, bw = (W-8)/vals.length;
+  x.strokeStyle = 'rgba(127,127,127,.25)'; x.beginPath(); x.moveTo(0, mid); x.lineTo(W, mid); x.stroke();
+  vals.forEach((v,i) => { const bh = Math.abs(v)/m*(mid-4); x.fillStyle = v>=0 ? '#22c55e' : '#ef4444';
+    const y = v>=0 ? mid-bh : mid; const rx = 4 + i*bw + bw*.15; x.beginPath();
+    if (x.roundRect) x.roundRect(rx, y, bw*.7, Math.max(1,bh), 3); else x.rect(rx, y, bw*.7, Math.max(1,bh)); x.fill(); });
+  if (labels){ x.fillStyle = cssv('--muted'); x.font = '10px -apple-system,sans-serif'; x.textAlign = 'center';
+    const every = Math.ceil(labels.length / 8);
+    labels.forEach((l,i) => { if (i % every === 0 || labels.length <= 8) x.fillText(l, 4 + i*bw + bw/2, H-2); }); }
+}
+
+// ------------------------------------------------------------ vaqt yordamchilari
+const nowS = () => Date.now()/1000;
+function ago(t){ const m = Math.round((nowS()-t)/60); return m < 1 ? 'hozirgina' : m < 60 ? m + ' daq oldin' : Math.round(m/60) + ' soat oldin'; }
+function tz5(ts){ const d = new Date((ts + 5*3600)*1000); return d.toISOString().slice(5,16).replace('T',' ').replace('-', '.'); }
+function countdown(ts){ let s = Math.max(0, Math.round(ts - nowS())); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return (h ? h + ' soat ' : '') + String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0'); }
+
+// ------------------------------------------------------------ 🏠 BOSH
+function renderHome(){
+  const c = D.cur, rz = D.rz || {};
+  const st = D.paused ? '<span class="pill a">⏸ Pauzada</span>' : D.blk ? `<span class="pill a">${esc(D.blk)}</span>` : '<span class="pill g">🟢 Ishlayapti</span>';
+  const nextRed = (D.news||[]).find(n => n[3] && n[0] > nowS());
+  const s1 = D.s1||[0,0,0], s7 = D.s7||[0,0,0], s30 = D.s30||[0,0,0], all = D.sall||[0,0,0];
+  const pts = (D.eqc||[]).concat([D.eq]);
+  $('t-home').innerHTML = `
+  <div class="card hero">
+    <div class="row"><span class="pill ${D.demo?'v':'r'}">${D.demo?'🧪 DEMO':'💵 REAL'} #${D.acc}</span>${st}</div>
+    <div class="muted" style="margin-top:12px">Ekvivalent (equity)</div>
+    <div class="big mono">${money(D.eq, c)}</div>
+    <div class="row" style="margin-top:6px"><span class="muted">Bugun: <b class="${cls(D.day)}">${signed(D.day, c)}</b></span>
+      <span class="muted">Ochiq: <b class="${cls(D.eq-D.bal)}">${signed(D.eq-D.bal,'')}</b></span></div>
+    <div class="grid g3" style="margin-top:12px">
+      <div class="stat"><span class="muted small">Balans</span><b class="mono">${fmt(D.bal,0)}</b></div>
+      <div class="stat"><span class="muted small">Bo‘sh marja</span><b class="mono">${fmt(D.fm,0)}</b></div>
+      <div class="stat"><span class="muted small">Leverage</span><b>1:${D.lev||'—'}</b></div>
     </div>
-    <div class="row" style="margin-top:8px">
-      <div class="muted">Balans: <b id="bal" style="color:var(--text)"></b></div>
-      <div class="muted">Bugun: <b id="day"></b></div>
+    <div class="row" style="margin-top:10px">
+      <span class="pill ${D.algo?'g':'r'}">🤖 Algo ${D.algo?'yoqilgan':'o‘chiq'}</span>
+      ${rz.on ? `<span class="pill v">🚀 Razgon ${Math.max(0,Math.round(rz.prog))}%</span>` : ''}
+      ${!D.demo ? `<span class="pill ${D.real?'r':''}">💵 Real savdo ${D.real?'YOQILGAN':'o‘chiq'}</span>` : ''}
     </div>
-    <div class="muted" id="age" style="margin-top:6px"></div>
+    <div class="muted small" style="margin-top:10px">🕒 Ma‘lumot: ${ago(D.t)} · ishlayapti ${D.up} soat · ${esc(D.srv)}</div>
   </div>
 
-  <div id="stale" class="warn" style="display:none">Ma'lumot eskirgan bo'lishi mumkin — <b>🔄 Yangilash</b> ni bosing.</div>
+  <div class="grid g4" style="margin-bottom:12px">
+    <button onclick="send({cmd:'${D.paused?'resume':'pause'}'})">${D.paused?'▶️<br>Davom':'⏸<br>Pauza'}</button>
+    <button onclick="${D.algo?`ask('MT5 Algo Trading o‘chirilsinmi? Bot yangi savdo ocha olmay qoladi.',{cmd:'algo',on:0})`:`send({cmd:'algo',on:1})`}">${D.algo?'🔴<br>Algo':'🟢<br>Algo'}</button>
+    <button onclick="send({cmd:'refresh'})">🔄<br>Yangilash</button>
+    <button class="d" onclick="ask('Bot ochgan barcha savdolar hozirgi narxda yopiladi va bot pauzaga o‘tadi. Davom etaymi?',{cmd:'close_all'})">🔒<br>Yopish</button>
+  </div>
 
   <div class="card">
-    <div class="row"><h3>📈 Hisob o'sishi</h3><span class="muted" id="eqinfo"></span></div>
-    <canvas id="chart"></canvas>
+    <h3>📈 Hisob o‘sishi <span class="muted ${cls(pts[pts.length-1]-pts[0])}">${pts.length>1?signed(pts[pts.length-1]-pts[0], c):''}</span></h3>
+    <canvas id="cEq"></canvas>
+    <div class="muted small" style="margin-top:6px">🟥 qizil soha — cho‘qqidan pasayish davrlari</div>
   </div>
 
   <div class="card">
     <h3>📊 Natijalar</h3>
-    <div class="grid">
-      <div class="stat"><span class="muted">7 kun</span><b id="s7"></b><span class="muted" id="s7n"></span></div>
-      <div class="stat"><span class="muted">30 kun</span><b id="s30"></b><span class="muted" id="s30n"></span></div>
-      <div class="stat"><span class="muted">Yutuq</span><b id="wr"></b><span class="muted">30 kunda</span></div>
+    <div class="grid g4">
+      ${[['Bugun',s1],['7 kun',s7],['30 kun',s30],['Jami',all]].map(([l,s]) => `<div class="stat"><span class="muted small">${l}</span>
+        <b class="${cls(s[2])} mono" style="font-size:15px">${signed(s[2],'')}</b><span class="muted small">${s[0]} savdo</span></div>`).join('')}
+    </div>
+    <div class="grid g3" style="margin-top:8px">
+      <div class="stat"><span class="muted small">Yutuq (30k)</span><b>${s30[0]?Math.round(s30[1]/s30[0]*100)+'%':'—'}</b></div>
+      <div class="stat"><span class="muted small">Profit factor</span><b>${D.st&&D.st.pf!=null?D.st.pf:'—'}</b></div>
+      <div class="stat"><span class="muted small">Kunlik zarar</span><b class="${D.dl>=V('dz')*0.7?'neg':''}">${fmt(D.dl,1)}% / ${D.set.dz}%</b></div>
     </div>
   </div>
 
-  <div class="card">
-    <h3>📂 Ochiq savdolar</h3>
-    <div id="pos"></div>
-  </div>
-
-  <div class="card" id="rzcard">
-    <div class="row"><h3>🚀 Razgon</h3><span id="rzstate"></span></div>
-    <div id="rzbody"></div>
-  </div>
-
-  <div class="card">
-    <h3>🎛 Boshqaruv</h3>
-    <div class="btns">
-      <button id="bPause"></button>
-      <button id="bAlgo"></button>
-      <button id="bRz"></button>
-      <button class="p" onclick="send({cmd:'refresh'})">🔄 Yangilash</button>
-      <button class="d" style="grid-column:1/3" onclick="closeAll()">🔒 Hammasini yopish</button>
-    </div>
+  <div class="card" id="newsCard">
+    <h3>⏰ Keyingi muhim yangilik</h3>
+    ${nextRed ? `<div class="row"><div><b>${esc(nextRed[1])}</b> · ${esc(nextRed[2])}<div class="muted">${tz5(nextRed[0])} (Toshkent)</div></div>
+      <div style="text-align:right"><div class="big mono" style="font-size:22px" id="cd" data-t="${nextRed[0]}">${countdown(nextRed[0])}</div>
+      <div class="muted small">±${D.set.nw} daq savdo yo‘q</div></div></div>`
+      : '<div class="empty">Yaqin 72 soatda aktivlaringizga ta‘sir qiladigan yangilik yo‘q</div>'}
   </div>
 
   <div class="card">
-    <h3>⚙️ Risk</h3>
-    <div class="stepper"><span>⚖️ Bitta savdo riski</span><div><button onclick="step('risk',-0.25)">−</button><b id="vRisk"></b><button onclick="step('risk',0.25)">+</button></div></div>
-    <div class="stepper"><span>📦 Bir vaqtda savdolar</span><div><button onclick="step('maxpos',-1)">−</button><b id="vMax"></b><button onclick="step('maxpos',1)">+</button></div></div>
-    <button class="p" id="bSave" style="width:100%;margin-top:10px;display:none" onclick="saveRisk()">💾 Saqlash</button>
-    <div class="muted" id="syms" style="margin-top:10px"></div>
+    <h3>🌍 Bozor sessiyalari <span class="muted" id="clock"></span></h3>
+    <div id="sessions"></div>
+  </div>
+
+  <div class="card">
+    <h3>🤖 11 agent — jonli holat</h3>
+    <div class="grid g2">${(D.ag||[]).map((a,i) => `<div class="agent"><span class="dot ${['g','a','r'][a[0]]}"></span>
+      <div style="min-width:0"><div class="t">${AG[i][0]} ${AG[i][1]}</div><div class="s">${esc(a[1])}</div></div></div>`).join('')}</div>
+  </div>`;
+  lineChart('cEq', pts.length > 1 ? pts : null, 170);
+  renderSessions();
+}
+
+function renderSessions(){
+  const el = $('sessions'); if (!el) return;
+  const d = new Date(), uh = d.getUTCHours() + d.getUTCMinutes()/60;
+  const S = [['🇦🇺 Sidney',21,6,'#06b6d4'],['🇯🇵 Tokio',0,9,'#a855f7'],['🇬🇧 London',8,17,'#3b82f6'],['🇺🇸 Nyu-York',13,22,'#22c55e']];
+  const open = (a,b) => a < b ? (uh >= a && uh < b) : (uh >= a || uh < b);
+  const seg = (a,b,col) => a < b ? `<i style="left:${a/24*100}%;width:${(b-a)/24*100}%;background:${col}"></i>`
+    : `<i style="left:${a/24*100}%;width:${(24-a)/24*100}%;background:${col}"></i><i style="left:0;width:${b/24*100}%;background:${col}"></i>`;
+  const srv = (uh + (D.uo||2) + 24) % 24, skip = (D.off_hours||[]).includes(Math.floor(srv));
+  el.innerHTML = S.map(([n,a,b,col]) => `<div class="tl">${seg(a,b,col)}<div class="now" style="left:${uh/24*100}%"></div>
+    <em>${n} ${open(a,b)?'· ochiq':''}</em></div>`).join('') +
+    `<div class="row muted small" style="margin-top:6px"><span>Server vaqti: ${String(Math.floor(srv)).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}</span>
+     <span>${skip?'🌙 sust soat — yangi savdo yo‘q':'✅ savdo soati'}</span></div>`;
+  const t5 = new Date(Date.now() + 5*3600e3);
+  if ($('clock')) $('clock').textContent = 'Toshkent ' + t5.toISOString().slice(11,16);
+}
+
+// ------------------------------------------------------------ 📈 SAVDO
+function renderTrade(){
+  const c = D.cur, pos = D.pos||[], fpos = D.fpos||[], scan = D.scan||[], tr = D.tr||[];
+  $('t-trade').innerHTML = `
+  <div class="card">
+    <h3>📂 Ochiq savdolar <span class="muted">${pos.length} / ${D.set.mp}</span></h3>
+    ${pos.length ? pos.map(p => {
+      const [tk,sym,side,vol,op,cur,pl,sl,tp,opened,R] = p;
+      const lo = sl || op, span = Math.abs(cur - lo) + Math.abs(op - lo) || 1;
+      const prog = sl ? Math.max(0, Math.min(100, (side==='BUY' ? (cur - sl) : (sl - cur)) / (Math.abs(op - sl) * 3) * 100)) : 50;
+      return `<div class="item" style="flex-direction:column;align-items:stretch">
+        <div class="row"><div><span class="tag ${side==='BUY'?'b':'s'}">${side}</span><b>${esc(sym)}</b> <span class="muted">${vol} lot</span></div>
+          <b class="${cls(pl)} mono" style="font-size:17px">${signed(pl, c)}</b></div>
+        <div class="row muted small"><span>${op} → <b style="color:var(--text)">${cur}</b></span><span>${R!=null?(R>0?'+':'')+R+'R':''} · ${esc(opened)}</span></div>
+        <div class="bar" title="stopdan masofa"><i style="width:${prog}%;background:linear-gradient(90deg,#ef4444,#f59e0b,#22c55e)"></i></div>
+        <div class="row"><span class="muted small">🛑 stop ${sl||'—'}${tp?` · 🎯 ${tp}`:' · ergashuvchi stop'}</span>
+          <button class="sm d" onclick="ask('${esc(sym)} ${side} ${vol} lot hozirgi narxda yopilsinmi? (${signed(pl,c)})',{cmd:'close',tk:${tk}})">Yopish</button></div>
+      </div>`;}).join('') : '<div class="empty">Ochiq savdo yo‘q — bot signal kutyapti 🎯</div>'}
+  </div>
+
+  ${fpos.length ? `<div class="card"><h3>⚠️ Begona savdolar <span class="muted">bot boshqarmaydi</span></h3>
+    ${fpos.map(p => `<div class="item"><div><span class="tag ${p[1]==='BUY'?'b':'s'}">${p[1]}</span><b>${esc(p[0])}</b> <span class="muted">${p[2]} lot</span></div>
+      <b class="${cls(p[3])}">${signed(p[3],'')}</b></div>`).join('')}</div>` : ''}
+
+  <div class="card">
+    <h3>🔍 Skaner — signalga qancha qoldi <span class="muted">H1</span></h3>
+    ${scan.length ? scan.map(s => {
+      const [b, price, trd, dist, atr, sig] = s, off = (D.off||[]).includes(b), pend = P.ops.find(o => o._k === 'sym:'+b);
+      const isOff = pend ? !pend.on : off;
+      const near = atr ? Math.max(0, Math.min(100, 100 - dist/atr/3*100)) : 0;
+      return `<div class="item" style="flex-direction:column;align-items:stretch">
+        <div class="row"><div><b>${esc(b)}</b> <span class="muted mono">${price||'—'}</span> ${trd===1?'<span class="pill g">↑ trend</span>':trd===-1?'<span class="pill r">↓ trend</span>':''}
+          ${sig?`<span class="pill a">🎯 ${sig}</span>`:''}</div>
+          <div class="sw ${isOff?'':'on'}" onclick="symToggle('${esc(b)}')"></div></div>
+        <div class="bar"><i style="width:${near}%"></i></div>
+        <div class="row muted small"><span>${trd===1?'cho‘qqigacha':'tubgacha'} ${fmt(dist)} (${atr?fmt(dist/atr,1):'—'} ATR)</span>
+          <span>${isOff?'⛔ savdo o‘chiq':'ATR '+fmt(atr)}</span></div></div>`;}).join('') : '<div class="empty">Ma‘lumot yo‘q</div>'}
+    <div class="muted small" style="margin-top:6px">Chiziq to‘lsa — narx 20 soatlik cho‘qqi/tubga yaqin. Tugma — shu juftlikda savdoni yoqish/o‘chirish.</div>
   </div>
 
   <div class="card">
     <h3>🕒 Oxirgi savdolar</h3>
-    <div id="trades"></div>
+    ${tr.length ? tr.map(t => `<div class="item"><div><span class="tag ${t[1]==='BUY'?'b':'s'}">${t[1]}</span><b>${esc(t[0])}</b>
+      <div class="muted small">${esc(t[4])} · ${t[3]>0?'+':''}${t[3]}R</div></div><b class="${cls(t[2])} mono">${signed(t[2],'')}</b></div>`).join('')
+      : '<div class="empty">Hali yopilgan savdo yo‘q</div>'}
   </div>
 
-  <div class="muted" style="text-align:center">Tred Yordamchi · 11 agent · faqat demo hisobda savdo qiladi</div>
-</div>
-
-<script>
-const tg = window.Telegram ? window.Telegram.WebApp : null;
-if (tg) { tg.ready(); tg.expand(); }
-let D = null, edit = {};
-
-function decode(h){
-  try{
-    const b = h.replace(/-/g,'+').replace(/_/g,'/'); const pad = b + '==='.slice((b.length+3)%4);
-    const bin = atob(pad); const bytes = new Uint8Array([...bin].map(c=>c.charCodeAt(0)));
-    return JSON.parse(new TextDecoder().decode(bytes));
-  }catch(e){ return null; }
-}
-const money = (v,c) => (v<0?'−':'') + Math.abs(v).toLocaleString('ru-RU',{maximumFractionDigits:2}) + ' ' + (c||'');
-const signed = (v,c) => (v>0?'+':'') + money(v,c);
-const cls = v => v>0?'pos':(v<0?'neg':'');
-const esc = s => String(s).replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
-
-function send(obj){
-  if (!tg || !tg.sendData) { alert('Telegram ichida oching'); return; }
-  if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-  tg.sendData(JSON.stringify(obj));       // ilova yopiladi, bot bajaradi va javob yozadi
-}
-function confirmSend(text, obj){
-  if (tg && tg.showConfirm) tg.showConfirm(text, ok => { if (ok) send(obj); });
-  else if (confirm(text)) send(obj);
-}
-function closeAll(){ confirmSend("Bot ochgan barcha savdolar hozirgi narxda yopiladi va bot pauzaga o'tadi. Davom etaymi?", {cmd:'close_all'}); }
-function step(k, d){
-  const lim = {risk:[0.25,3], maxpos:[1,10]}[k];
-  const cur = edit[k] ?? D[k];
-  edit[k] = Math.round(Math.min(lim[1], Math.max(lim[0], cur + d))*100)/100;
-  renderRisk();
-}
-function saveRisk(){ send({cmd:'settings', risk: edit.risk ?? D.risk, maxpos: edit.maxpos ?? D.maxpos}); }
-
-function renderRisk(){
-  const r = edit.risk ?? D.risk, m = edit.maxpos ?? D.maxpos;
-  document.getElementById('vRisk').textContent = r + '%';
-  document.getElementById('vMax').textContent = m;
-  document.getElementById('bSave').style.display = (r!==D.risk || m!==D.maxpos) ? 'block' : 'none';
+  <div class="grid g3">
+    <button onclick="send({cmd:'state'})">📊 Holat</button>
+    <button onclick="send({cmd:'report'})">📒 Hisobot</button>
+    <button onclick="send({cmd:'scan'})">🔍 Skan</button>
+  </div>`;
 }
 
-function drawChart(pts){
-  const c = document.getElementById('chart'), dpr = window.devicePixelRatio||1;
-  const W = c.clientWidth, H = c.clientHeight; c.width = W*dpr; c.height = H*dpr;
-  const x = c.getContext('2d'); x.scale(dpr,dpr);
-  if (!pts || pts.length < 2){ x.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted');
-    x.font='13px -apple-system,sans-serif'; x.textAlign='center'; x.fillText('Hali yopilgan savdo yo\u2018q', W/2, H/2); return; }
-  const mn = Math.min(...pts), mx = Math.max(...pts), pad = (mx-mn)*0.1 || 1;
-  const lo = mn-pad, hi = mx+pad, X = i => 4 + i*(W-8)/(pts.length-1), Y = v => H-6 - (v-lo)/(hi-lo)*(H-12);
-  const up = pts[pts.length-1] >= pts[0], col = up ? '#22c55e' : '#ef4444';
-  const g = x.createLinearGradient(0,0,0,H); g.addColorStop(0, up?'rgba(34,197,94,.28)':'rgba(239,68,68,.28)'); g.addColorStop(1,'rgba(0,0,0,0)');
-  x.beginPath(); pts.forEach((v,i)=> i? x.lineTo(X(i),Y(v)) : x.moveTo(X(i),Y(v)));
-  x.lineTo(X(pts.length-1),H); x.lineTo(X(0),H); x.closePath(); x.fillStyle=g; x.fill();
-  x.beginPath(); pts.forEach((v,i)=> i? x.lineTo(X(i),Y(v)) : x.moveTo(X(i),Y(v)));
-  x.strokeStyle=col; x.lineWidth=2.2; x.lineJoin='round'; x.stroke();
-  x.beginPath(); x.arc(X(pts.length-1), Y(pts[pts.length-1]), 3.5, 0, 7); x.fillStyle=col; x.fill();
+// ------------------------------------------------------------ 🚀 RAZGON
+function renderRz(){
+  const rz = D.rz || {}, mc = D.mc, c = D.cur, changed = ['rr','rx','rs','rq','rk','rd'].some(k => k in P.set) || P.ops.some(o => o.cmd==='rzp');
+  $('t-rz').innerHTML = `
+  ${!D.demo ? '<div class="warn">⛔ Razgon faqat DEMO hisobda ishlaydi. Hozir real hisobdasiz.</div>' : ''}
+  <div class="card ${rz.on?'hero':''}">
+    ${rz.on ? `
+      <div class="row"><h3 style="margin:0">🚀 Razgon faol</h3><span class="pill g">${rz.days} kun · ${rz.n} savdo</span></div>
+      <div class="row" style="margin-top:12px;gap:14px">${ring(rz.prog, Math.max(0,Math.round(rz.prog))+'%')}
+        <div style="flex:1" class="col">
+          <span class="muted">Boshlanish → hozir</span><b class="mono" style="font-size:18px">${fmt(rz.start,0)} → ${fmt(D.eq,0)}</b>
+          <span class="${cls(D.eq-rz.start)}">${signed((D.eq/rz.start-1)*100,'')}%</span>
+          <span class="muted small">🎯 maqsad ${fmt(rz.tgt,0)} ${c}</span></div></div>
+      <div class="grid g3" style="margin-top:12px">
+        <div class="stat"><span class="muted small">🏔 Cho‘qqi</span><b class="mono" style="font-size:14px">${fmt(rz.peak,0)}</b></div>
+        <div class="stat"><span class="muted small">🛑 To‘xtash</span><b class="mono neg" style="font-size:14px">${fmt(rz.stop,0)}</b></div>
+        <div class="stat"><span class="muted small">🔒 Qulf</span><b class="mono pos" style="font-size:14px">${rz.lock?fmt(rz.lock,0):'—'}</b></div>
+        <div class="stat"><span class="muted small">📉 Pasayish</span><b>${rz.dd}%</b></div>
+        <div class="stat"><span class="muted small">⚖️ Risk hozir</span><b>${rz.risk}%</b></div>
+        <div class="stat"><span class="muted small">✅ / 🛑</span><b>${rz.w} / ${rz.n-rz.w}</b></div>
+      </div>
+      <button class="d" style="width:100%;margin-top:12px" onclick="ask('Razgon to‘xtatilsinmi? Bot oddiy rejimga qaytadi.',{cmd:'rz',on:0})">⛔ Razgonni to‘xtatish</button>`
+    : `<h3>🚀 Razgon — hisobni tez o‘stirish</h3>
+      <div class="muted">Har savdoda oshirilgan risk va murakkab foiz. Maqsadga yetsa, to‘xtash chegarasiga tushsa yoki foyda qulflansa — avtomatik tugaydi.</div>`}
+  </div>
+
+  <div class="card">
+    <h3>🎚 Tayyor rejimlar</h3>
+    <div class="grid g3">${Object.entries(PRESETS).map(([k,[e,n,d]]) => {
+      const on = P.ops.some(o => o._k==='rzp' && o.k===k);
+      return `<button class="${on?'p':''}" style="padding:10px 4px" onclick="addOp({cmd:'rzp',k:'${k}'},'rzp')">${e}<br>${n}<div class="small" style="opacity:.7;font-weight:500">${d}</div></button>`;}).join('')}</div>
+  </div>
+
+  <div class="card">
+    <h3>⚙️ Sozlamalar</h3>
+    ${stepper('rr','⚖️ Har savdo riski', `oddiy rejimda ${V('risk')}%`, 0.5, 0.5, 10, '%', 1)}
+    ${stepper('rx','🎯 Maqsad', 'hisob shuncha barobar bo‘lsa tugaydi', 0.5, 1.5, 10, '×', 1)}
+    ${stepper('rs','🛑 To‘xtash', 'cho‘qqidan shuncha % pasaysa', 5, 10, 80, '%', 0)}
+    ${chipsRow('rq','🔒 Foyda qulfi', [0,25,50,75], o => o ? o+'%' : 'yo‘q')}
+    ${switchRow('rk','🧠 Aqlli risk', '3 ketma-ket zarardan keyin risk ½')}
+    ${chipsRow('rd','⏳ Muddat', [0,30,60,90], o => o ? o+'k' : '∞')}
+  </div>
+
+  <div class="card">
+    <h3>🎲 10 000 Monte-Karlo <span class="muted">${mc?mc.n+' savdo/yil':''}</span></h3>
+    ${changed ? '<div class="info" style="margin-bottom:10px">Yangi sozlamalar saqlangach, ehtimollar qayta hisoblanadi.</div>' : ''}
+    ${mc ? [['🏁 Maqsadga yetish', mc.t, '#22c55e'], ['🔒 Foyda bilan qulflash', mc.l, '#3b82f6'], ['🛑 To‘xtash chegarasi', mc.s, '#ef4444'], ['⏳ Yil ichida hal bo‘lmaydi', mc.o, '#8b94a5']]
+      .map(([l,v,col]) => `<div class="row small"><span>${l}</span><b>${v}%</b></div><div class="bar"><i style="width:${v}%;background:${col}"></i></div>`).join('')
+      + (mc.d ? `<div class="muted small" style="margin-top:6px">⏱ Maqsadga odatda ≈ ${mc.d} kunda yetiladi</div>` : '')
+      : '<div class="empty">Hisoblash uchun tarix yetarli emas</div>'}
+  </div>
+
+  ${!rz.on ? `<button class="p" style="width:100%;padding:15px;margin-bottom:12px" ${D.demo?'':'disabled'}
+    onclick="ask('Razgon boshlansinmi? Risk ${V('rr')}%, maqsad ×${V('rx')}, to‘xtash −${V('rs')}%.${pendingCount()?' (o‘zgarishlar ham saqlanadi)':''}',{cmd:'rz',on:1})">🚀 RAZGONNI BOSHLASH</button>` : ''}
+
+  <div class="card">
+    <h3>📜 Tarix</h3>
+    ${(D.rzh||[]).length ? D.rzh.map(h => `<div class="item"><div><b>${RESULT[h[0]]||esc(h[0])}</b><div class="muted small">${h[1]} → ${h[2]||'…'} · ${h[5]} savdo · risk ${h[6]}%</div></div>
+      <div style="text-align:right"><b class="${cls(h[4]-h[3])}">${h[3]?signed((h[4]/h[3]-1)*100,''):'0'}%</b><div class="muted small">${fmt(h[3],0)} → ${fmt(h[4],0)}</div></div></div>`).join('')
+      : '<div class="empty">Hali razgon bo‘lmagan</div>'}
+  </div>
+  <div class="warn">⚠️ Razgon foydani ham, zararni ham bir necha barobar oshiradi.</div>`;
 }
 
+// ------------------------------------------------------------ 📊 TAHLIL
+let AN = 'stat';
+function renderAn(){
+  const segs = [['stat','📊 Statistika'],['tm','⏳ Time Machine'],['calc','🧮 Kalkulyator']];
+  let body = '';
+  if (AN === 'stat'){
+    const s = D.st || {}, days = D.days || [], wd = s.wd || [0,0,0,0,0,0,0];
+    body = !s.n ? '<div class="card"><div class="empty">Hali yopilgan savdo yo‘q — statistika savdolardan keyin chiqadi</div></div>' : `
+    <div class="card"><h3>🧾 Umumiy <span class="muted">${s.n} savdo</span></h3>
+      <div class="grid g3">
+        <div class="stat"><span class="muted small">Yutuq</span><b>${s.wr}%</b></div>
+        <div class="stat"><span class="muted small">Profit factor</span><b>${s.pf ?? '∞'}</b></div>
+        <div class="stat"><span class="muted small">O‘rtacha</span><b class="${cls(s.ar)}">${s.ar>0?'+':''}${s.ar}R</b></div>
+        <div class="stat"><span class="muted small">Jami</span><b class="${cls(s.tr)}">${s.tr>0?'+':''}${s.tr}R</b></div>
+        <div class="stat"><span class="muted small">Eng katta pasayish</span><b class="neg">${fmt(s.dd,0)}</b></div>
+        <div class="stat"><span class="muted small">Hozirgi seriya</span><b class="${cls(s.st)}">${s.st>0?'+'+s.st+' ✅':s.st<0?s.st+' 🛑':'0'}</b></div>
+      </div>
+      <div class="kv" style="margin-top:8px"><span>🏆 Eng yaxshi savdo</span><b class="pos">${signed(s.best,'')}</b></div>
+      <div class="kv"><span>💥 Eng yomon savdo</span><b class="neg">${signed(s.worst,'')}</b></div>
+      <div class="kv"><span>📈 O‘rtacha yutuq / zarar</span><b><span class="pos">${signed(s.aw,'')}</span> / <span class="neg">${signed(s.al,'')}</span></b></div>
+      <div class="kv"><span>🔥 Eng uzun seriya</span><b>${s.bs} ✅ · ${-s.ws} 🛑</b></div>
+    </div>
+    <div class="card"><h3>📅 Kunlik natija <span class="muted">35 kun</span></h3><canvas id="cDays"></canvas></div>
+    <div class="card"><h3>🗓 Hafta kunlari bo‘yicha</h3><canvas id="cWd"></canvas></div>
+    <div class="card"><h3>💱 Juftliklar bo‘yicha <span class="muted">90 kun</span></h3>
+      ${(D.bysym||[]).map(b => `<div class="item"><div><b>${esc(b[0])}</b><div class="muted small">${b[1]} savdo · yutuq ${b[1]?Math.round(b[2]/b[1]*100):0}%</div></div>
+        <b class="${cls(b[3])} mono">${signed(b[3],'')}</b></div>`).join('') || '<div class="empty">—</div>'}
+    </div>`;
+  } else if (AN === 'tm'){
+    const syms = Object.keys(D.res || {}).length ? Object.keys(D.res) : D.sym;
+    body = `<div class="card"><h3>⏳ Time Machine</h3><div class="muted">Strategiya tarixda sinaladi va 10 000 marta Monte-Karlo hisoblanadi. Natija chatga keladi va panelda saqlanadi.</div></div>
+    ${syms.map(b => { const t = (D.tm||{})[b];
+      return `<div class="card"><div class="row"><h3 style="margin:0">${esc(b)} ${(D.off||[]).includes(b)?'<span class="pill r">⛔ o‘chiq</span>':''}</h3>
+        ${t?`<span class="muted small">${t[0]} kun · ${ago(t[7])}</span>`:''}</div>
+        ${t && t[1] ? `<div class="grid g3" style="margin-top:10px">
+          <div class="stat"><span class="muted small">Savdolar</span><b>${t[1]}</b></div>
+          <div class="stat"><span class="muted small">Yutuq</span><b>${t[2]}%</b></div>
+          <div class="stat"><span class="muted small">PF</span><b class="${t[3]>=1?'pos':'neg'}">${t[3]}</b></div>
+          <div class="stat"><span class="muted small">Natija</span><b class="${cls(t[4])}">${t[4]>0?'+':''}${t[4]}R</b></div>
+          <div class="stat"><span class="muted small">Pasayish</span><b>${t[5]}R</b></div>
+          <div class="stat"><span class="muted small">Foyda ehtimoli</span><b class="${t[6]>=70?'pos':t[6]>=50?'':'neg'}">${t[6]}%</b></div></div>`
+          : `<div class="muted" style="margin:8px 0">${t?'Bu davrda signal bo‘lmadi':'Hali sinalmagan'}</div>`}
+        <div class="grid g4" style="margin-top:10px">${[90,180,365,730].map(d => `<button class="sm" onclick="send({cmd:'tm',b:'${esc(b)}',days:${d}})">${d<365?d+'k':d/365+' yil'}</button>`).join('')}</div>
+      </div>`;}).join('')}
+    <button style="width:100%" onclick="send({cmd:'tm_all'})">📋 Hammasini qayta tekshirish (haftalik filtr)</button>`;
+  } else {
+    body = calcHTML();
+  }
+  $('t-an').innerHTML = `<div class="seg">${segs.map(([k,l]) => `<button class="${AN===k?'on':''}" onclick="AN='${k}';hap('sel');render()">${l}</button>`).join('')}</div>` + body;
+  if (AN === 'stat' && D.st && D.st.n){
+    barChart('cDays', (D.days||[]).map(d => d[1]), (D.days||[]).map(d => d[0].replace('-','.')), 130);
+    barChart('cWd', (D.st.wd||[]), ['Du','Se','Ch','Pa','Ju','Sh','Ya'], 110);
+  }
+  if (AN === 'calc') calc();
+}
+
+const CS = {XAUUSD:[100,'oltin: 1 lot = 100 untsiya'], GER40:[1,'DAX: 1 lot = 1 €/punkt'], EURUSD:[100000,'forex: 1 lot = 100 000'], custom:[1,'']};
+const CALC = {sym:'XAUUSD', eq:null, risk:null, sl:15, cs:100, comp_m:5, comp_n:12};
+function calcHTML(){
+  if (CALC.eq == null){ CALC.eq = D.eq; CALC.risk = D.set.risk; }
+  return `<div class="card"><h3>🧮 Lot kalkulyatori</h3>
+    <div class="chips" style="margin-bottom:6px">${Object.keys(CS).map(k => `<span class="chip ${CALC.sym===k?'on':''}" onclick="CALC.sym='${k}';CALC.cs=CS['${k}'][0];render()">${k==='custom'?'Boshqa':k}</span>`).join('')}</div>
+    <div class="muted small">${CS[CALC.sym][1]}</div>
+    <div class="grid g2">
+      <div><label class="f">Hisob (${esc(D.cur)})</label><input type="number" inputmode="decimal" value="${CALC.eq}" oninput="CALC.eq=+this.value;calc()"></div>
+      <div><label class="f">Risk, %</label><input type="number" inputmode="decimal" step="0.1" value="${CALC.risk}" oninput="CALC.risk=+this.value;calc()"></div>
+      <div><label class="f">Stop masofasi (narxda)</label><input type="number" inputmode="decimal" value="${CALC.sl}" oninput="CALC.sl=+this.value;calc()"></div>
+      <div><label class="f">Kontrakt hajmi</label><input type="number" inputmode="decimal" value="${CALC.cs}" oninput="CALC.cs=+this.value;calc()"></div>
+    </div>
+    <div class="grid g3" style="margin-top:12px">
+      <div class="stat"><span class="muted small">Xavf</span><b id="kRisk">—</b></div>
+      <div class="stat"><span class="muted small">Lot</span><b id="kLot" class="pos">—</b></div>
+      <div class="stat"><span class="muted small">+2R foyda</span><b id="k2R">—</b></div>
+    </div>
+    <div class="muted small" style="margin-top:8px">Bot o‘zi ham har savdoda shunday hisoblaydi: stop = ${D.set.sl} ATR.</div>
+  </div>
+  <div class="card"><h3>📈 Murakkab foiz</h3>
+    <div class="grid g2">
+      <div><label class="f">Oylik o‘sish, %</label><input type="number" inputmode="decimal" value="${CALC.comp_m}" oninput="CALC.comp_m=+this.value;calc()"></div>
+      <div><label class="f">Necha oy</label><input type="number" inputmode="numeric" value="${CALC.comp_n}" oninput="CALC.comp_n=+this.value;calc()"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><span class="muted">Natija</span><b id="kComp" class="pos" style="font-size:20px">—</b></div>
+    <canvas id="cComp" style="margin-top:8px"></canvas>
+    <div class="muted small" style="margin-top:6px">Faqat hisob-kitob — kelajakdagi natija kafolat emas.</div>
+  </div>`;
+}
+function calc(){
+  const risk = CALC.eq * CALC.risk / 100, lot = CALC.sl > 0 && CALC.cs > 0 ? risk / (CALC.sl * CALC.cs) : 0;
+  if ($('kRisk')){ $('kRisk').textContent = fmt(risk,0); $('kLot').textContent = fmt(Math.floor(lot*100)/100, 2); $('k2R').textContent = '+' + fmt(risk*2,0); }
+  const pts = [CALC.eq]; for (let i=0;i<Math.min(120,CALC.comp_n||0);i++) pts.push(pts[pts.length-1]*(1+CALC.comp_m/100));
+  if ($('kComp')) $('kComp').textContent = money(pts[pts.length-1], D.cur) + ` (×${fmt(pts[pts.length-1]/CALC.eq,2)})`;
+  lineChart('cComp', pts.length > 1 ? pts : null, 120);
+}
+
+// ------------------------------------------------------------ ⚙️ SOZLAMA
+let SYMS = null;
+function renderSet(){
+  if (SYMS == null) SYMS = [...D.sym];
+  const symChanged = JSON.stringify(SYMS) !== JSON.stringify(D.sym);
+  const popular = ['XAUUSD','GER40','XAGUSD','US30','NAS100','EURUSD','GBPUSD','USDJPY','BTCUSD'].filter(s => !SYMS.includes(s));
+  const users = D.users || [];
+  $('t-set').innerHTML = `
+  <div class="card"><h3>⚖️ Risk</h3>
+    ${stepper('risk','Bitta savdo riski','hisobning necha foizi', 0.25, 0.25, 3, '%', 2)}
+    ${stepper('dz','🛡 Kunlik zarar chegarasi','oshsa — bugun savdo yo‘q', 0.5, 0.5, 15, '%', 1)}
+    ${stepper('mp','📦 Bir vaqtda savdolar','', 1, 1, 10, ' ta', 0)}
+    ${stepper('mk','⏸ Ketma-ket zararda pauza','trendda 16 ta bo‘lgan', 1, 3, 50, ' ta', 0)}
+  </div>
+
+  <div class="card"><h3>📈 Strategiya <span class="muted">H1 Donchian trend</span></h3>
+    ${stepper('dc','🎯 Donchian','necha soatlik cho‘qqi/tub', 1, 5, 100, ' soat', 0)}
+    ${stepper('ema','📐 EMA trend filtri','', 10, 20, 400, '', 0)}
+    ${stepper('sl','🛑 Boshlang‘ich stop','ATR × shu', 0.5, 0.5, 10, ' ATR', 1)}
+    ${stepper('tr','🪜 Ergashuvchi stop','ATR × shu', 0.5, 0.5, 12, ' ATR', 1)}
+    ${stepper('spr','📏 Maks. spred','stop masofasining ulushi', 0.01, 0.02, 0.5, '', 2)}
+    ${switchRow('jf','📅 Juma kuni hammasini yopish','tarixda trendni kesgan — o‘chiq tavsiya')}
+    <button class="sm" style="margin-top:8px" onclick="Object.entries({dc:20,ema:200,sl:3,tr:4,spr:0.15,jf:0}).forEach(([k,v])=>{ if(v===D.set[k]) delete P.set[k]; else P.set[k]=v; });hap('sel');updateSave();render()">↩️ Sinalgan standart qiymatlar</button>
+    <div class="muted small" style="margin-top:8px">⚠️ Standart qiymatlar XM ning 3 yillik tarixida sinalgan. O‘zgartirsangiz, avval ⏳ Time Machine bilan tekshiring.</div>
+  </div>
+
+  <div class="card"><h3>💱 Juftliklar ${symChanged?'<span class="pill a">saqlanmagan</span>':''}</h3>
+    <div class="chips">${SYMS.map(s => `<span class="chip on" onclick="SYMS=SYMS.filter(x=>x!=='${s}');symStage()">${esc(s)} ${D.res&&D.res[s]&&D.res[s]!==s?'<small style="opacity:.7">('+esc(D.res[s])+')</small>':''} ✕</span>`).join('')}</div>
+    ${(D.miss||[]).length ? `<div class="muted small" style="margin-top:6px">⚠️ Brokerda topilmadi: ${esc(D.miss.join(', '))}</div>` : ''}
+    <div class="chips" style="margin-top:10px">${popular.map(s => `<span class="chip" onclick="SYMS.push('${s}');symStage()">+ ${s}</span>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><input id="symIn" placeholder="Boshqa belgi, masalan USOIL" style="text-transform:uppercase">
+      <button class="sm" onclick="const v=$('symIn').value.trim().toUpperCase(); if(v&&!SYMS.includes(v)){SYMS.push(v);symStage();}">Qo‘shish</button></div>
+    <div class="muted small" style="margin-top:8px">Tadqiqotda faqat oltin (XAUUSD) va DAX (GER40) barqaror foydali chiqqan.</div>
+  </div>
+
+  <div class="card"><h3>📰 Yangiliklar</h3>
+    ${switchRow('no','⏰ Oldindan ogohlantirish','budilnikdek xabar')}
+    ${stepper('nm','Necha daqiqa oldin','', 5, 5, 120, ' daq', 0)}
+    ${stepper('nw','🚫 Savdo oynasi','yangilikdan oldin/keyin', 5, 0, 120, ' daq', 0)}
+    <div style="margin-top:8px">${(D.news||[]).slice(0,10).map(n => `<div class="item"><div style="min-width:0"><span class="dot ${n[3]?'r':''}" style="${n[3]?'':'background:var(--soft2)'}"></span>
+      <b style="margin-left:6px">${esc(n[1])}</b> <span class="small">${esc(n[2])}</span></div><span class="muted small" style="white-space:nowrap">${tz5(n[0])}</span></div>`).join('') || '<div class="empty">Yaqin kunlarda muhim yangilik yo‘q</div>'}</div>
+  </div>
+
+  <div class="card"><h3>🔑 Hisoblar</h3>
+    <div class="kv"><span>Hozirgi</span><b>${D.demo?'🧪':'💵'} #${D.acc} · ${esc(D.srv)}</b></div>
+    ${(D.accs||[]).filter(a => a[0] !== D.acc).map(a => `<div class="item"><div><b>${a[2]?'🧪':'💵'} #${a[0]}</b><div class="muted small">${esc(a[1])}</div></div>
+      <button class="sm" onclick="ask('#${a[0]} hisobiga o‘tilsinmi?',{cmd:'acc_sw',login:${a[0]},srv:'${esc(a[1])}'})">🔄 O‘tish</button></div>`).join('')}
+    <button style="width:100%;margin-top:10px" onclick="send({cmd:'acc_new'})">➕ Boshqa hisobga kirish</button>
+    <div class="muted small" style="margin-top:6px">Login va server chatda so‘raladi. Parol yozilgach darhol o‘chiriladi va saqlanmaydi.</div>
+    <div class="stepper" style="margin-top:8px"><div class="lbl">💵 Real hisobda savdo<small>${D.real?'bot real pul bilan savdo qiladi':'real hisobda faqat signal'}</small></div>
+      <div class="sw ${D.real?'on':''}" onclick="${D.real?`ask('Real hisobda savdo o‘chirilsinmi?',{cmd:'real',on:0})`:`ask('Real pul bilan savdoni yoqish chatda HA REAL tasdig‘i bilan bo‘ladi. Davom etaymi?',{cmd:'real',on:1})`}"></div></div>
+  </div>
+
+  ${D.own ? `<div class="card"><h3>👥 Foydalanuvchilar <span class="muted">${users.filter(u=>u[3]==='full').length}/${D.maxu} to‘liq</span></h3>
+    ${(D.pend||[]).map(u => `<div class="item" style="flex-direction:column;align-items:stretch"><div><b>🆕 ${esc(u[1])}</b> ${u[2]?'<span class="muted">@'+esc(u[2])+'</span>':''} <span class="muted small">${u[0]}</span></div>
+      <div class="grid g3" style="margin-top:6px"><button class="sm g" onclick="ask('${esc(u[1])} ga to‘liq ruxsat (o‘z MT5 hisobi)?',{cmd:'user',uid:'${u[0]}',act:'full'})">✅ To‘liq</button>
+      <button class="sm" onclick="send({cmd:'user',uid:'${u[0]}',act:'view'})">👁 Ko‘rish</button><button class="sm d" onclick="send({cmd:'user',uid:'${u[0]}',act:'no'})">❌ Rad</button></div></div>`).join('')}
+    ${users.map(u => `<div class="item"><div><b>${u[3]==='full'?'✅':'👁'} ${esc(u[1])}</b> ${u[2]?'<span class="muted">@'+esc(u[2])+'</span>':''}
+      <div class="muted small">${u[3]==='full'?'to‘liq — o‘z MT5 hisobi':'faqat ko‘radi'}</div></div>
+      <div class="row" style="gap:6px">${u[3]==='full'?`<button class="sm" onclick="ask('${esc(u[1])} faqat ko‘rishga tushirilsinmi? Uning dvigateli to‘xtaydi.',{cmd:'user',uid:'${u[0]}',act:'view'})">👁</button>`
+        :`<button class="sm" onclick="ask('${esc(u[1])} ga to‘liq ruxsat?',{cmd:'user',uid:'${u[0]}',act:'full'})">✅</button>`}
+      <button class="sm d" onclick="ask('${esc(u[1])} dan ruxsat olib qo‘yilsinmi?',{cmd:'user',uid:'${u[0]}',act:'rm'})">🚫</button></div></div>`).join('')}
+    ${!users.length && !(D.pend||[]).length ? '<div class="empty">Bot faqat sizda ishlaydi 🔐</div>' : ''}
+  </div>` : ''}
+
+  <div class="card"><h3>💬 Chatga yuborish</h3>
+    <div class="grid g3">
+      <button class="sm" onclick="send({cmd:'state'})">📊 Holat</button><button class="sm" onclick="send({cmd:'report'})">📒 Hisobot</button>
+      <button class="sm" onclick="send({cmd:'scan'})">🔍 Skan</button><button class="sm" onclick="send({cmd:'news'})">📰 Yangilik</button>
+      <button class="sm" onclick="send({cmd:'rzh'})">📜 Razgonlar</button><button class="sm" onclick="send({cmd:'refresh'})">🔄 Yangilash</button>
+    </div>
+  </div>
+  ${pendingCount() ? `<button class="d" style="width:100%;margin-bottom:12px" onclick="P.set={};P.ops=[];SYMS=[...D.sym];hap('warning');updateSave();render()">↩️ O‘zgarishlarni bekor qilish</button>` : ''}
+  <div class="muted small" style="text-align:center">Tred Yordamchi · 11 agent · H1 Donchian · panel v2</div>`;
+}
+function symToggle(b){
+  const k = 'sym:' + b, pend = P.ops.find(o => o._k === k);
+  if (pend){ P.ops = P.ops.filter(o => o !== pend); hap('sel'); updateSave(); render(); return; }
+  addOp({cmd:'symon', b, on:(D.off||[]).includes(b) ? 1 : 0}, k);
+}
+function symStage(){
+  if (JSON.stringify(SYMS) === JSON.stringify(D.sym)) P.ops = P.ops.filter(o => o._k !== 'syms');
+  else addOp({cmd:'syms', list:[...SYMS]}, 'syms');
+  hap('sel'); updateSave(); render();
+}
+
+// ------------------------------------------------------------ umumiy
 function render(){
-  const c = D.cur;
-  document.getElementById('acc').textContent = (D.demo ? '🧪 DEMO' : '💵 REAL') + ' #' + D.acc + ' · Ekvivalent';
-  document.getElementById('eq').textContent = money(D.eq, c);
-  document.getElementById('bal').textContent = money(D.bal, c);
-  const day = document.getElementById('day'); day.textContent = signed(D.day, c); day.className = cls(D.day);
-  const st = document.getElementById('status');
-  st.innerHTML = D.paused ? '<span class="pill a">⏸ Pauzada</span>' : (D.blk ? `<span class="pill a">${esc(D.blk)}</span>` : '<span class="pill g">🟢 Ishlayapti</span>');
-  document.getElementById('algo').innerHTML = 'Algo Trading: ' + (D.algo ? '<b class="pos">yoqilgan</b>' : '<b class="neg">o‘chiq</b>');
-  const age = Math.round((Date.now()/1000 - D.t)/60);
-  document.getElementById('age').textContent = 'Ma\u2018lumot vaqti: ' + (age < 1 ? 'hozirgina' : age + ' daqiqa oldin');
-  document.getElementById('stale').style.display = age > 30 ? 'block' : 'none';
-
-  const pts = (D.eqc||[]).concat([D.eq]); drawChart(pts.length>1?pts:null);
-  if (pts.length > 1){ const ch = pts[pts.length-1]-pts[0]; const e = document.getElementById('eqinfo'); e.textContent = signed(ch, c); e.className = 'muted ' + cls(ch); }
-
-  const s7 = D.s7||[0,0,0], s30 = D.s30||[0,0,0];
-  [['s7',s7],['s30',s30]].forEach(([k,s]) => { const el = document.getElementById(k); el.textContent = signed(s[2], ''); el.className = cls(s[2]);
-    document.getElementById(k+'n').textContent = s[0] + ' savdo'; });
-  document.getElementById('wr').textContent = s30[0] ? Math.round(s30[1]/s30[0]*100) + '%' : '—';
-
-  const pos = D.pos||[];
-  document.getElementById('pos').innerHTML = pos.length ? pos.map(p => `
-    <div class="item"><div><span class="tag ${p[1]==='BUY'?'b':'s'}">${p[1]}</span><b>${esc(p[0])}</b> <span class="muted">${p[2]} lot</span>
-      <div class="muted">${p[3]} → ${p[4]} · 🛑 ${p[6]||'—'}</div></div><b class="${cls(p[5])}">${signed(p[5], '')}</b></div>`).join('')
-    : '<div class="empty">Ochiq savdo yo\u2018q — bot signal kutyapti</div>';
-
-  const rz = D.rz;
-  document.getElementById('rzstate').innerHTML = rz && rz.on ? '<span class="pill g">FAOL</span>' : '<span class="pill">o‘chiq</span>';
-  document.getElementById('rzbody').innerHTML = rz && rz.on ? `
-    <div class="row"><span class="muted">${money(rz.start,'')} → <b style="color:var(--text)">${money(D.eq,'')}</b></span><span class="muted">maqsad ${money(rz.tgt,'')}</span></div>
-    <div class="bar"><i style="width:${Math.max(0,Math.min(100,rz.prog))}%"></i></div>
-    <div class="row muted"><span>${Math.max(0,Math.round(rz.prog))}% · ${rz.n} savdo · ${rz.days} kun</span><span>risk ${rz.risk}%</span></div>
-    <div class="muted" style="margin-top:6px">🏔 cho‘qqi ${money(rz.peak,'')} · 🛑 to‘xtash ${money(rz.stop,'')}${rz.lock?` · 🔒 qulf ${money(rz.lock,'')}`:''}</div>`
-    : `<div class="muted">Risk ${rz?rz.risk:'—'}% · maqsad x${rz?rz.x:'—'} · to‘xtash −${rz?rz.sp:'—'}%. Batafsil sozlamalar — botdagi 🚀 Razgon bo‘limida.</div>`;
-
-  const bP = document.getElementById('bPause'); bP.textContent = D.paused ? '▶️ Davom' : '⏸ Pauza';
-  bP.onclick = () => send({cmd: D.paused ? 'resume' : 'pause'});
-  const bA = document.getElementById('bAlgo'); bA.textContent = D.algo ? '🔴 Algo o‘chirish' : '🟢 Algo yoqish';
-  bA.onclick = () => D.algo ? confirmSend("MT5 Algo Trading o'chirilsinmi? Bot yangi savdo ocha olmay qoladi.", {cmd:'algo', on:0}) : send({cmd:'algo', on:1});
-  const bR = document.getElementById('bRz');
-  bR.textContent = rz && rz.on ? '⛔ Razgon to‘xtatish' : '🚀 Razgon boshlash';
-  bR.onclick = () => rz && rz.on ? confirmSend("Razgon to'xtatilsinmi?", {cmd:'rz', on:0})
-    : confirmSend(`Razgon boshlansinmi? Risk ${rz?rz.risk:''}%, maqsad x${rz?rz.x:''}, to'xtash −${rz?rz.sp:''}%.`, {cmd:'rz', on:1});
-
-  renderRisk();
-  document.getElementById('syms').textContent = '🔍 Kuzatuvda: ' + (D.sym||[]).map(s => (D.off||[]).includes(s) ? s+' ⛔' : s).join(', ');
-
-  const tr = D.tr||[];
-  document.getElementById('trades').innerHTML = tr.length ? tr.map(t => `
-    <div class="item"><div><span class="tag ${t[1]==='BUY'?'b':'s'}">${t[1]}</span><b>${esc(t[0])}</b><div class="muted">${esc(t[4])} · ${t[3]>0?'+':''}${t[3]}R</div></div>
-      <b class="${cls(t[2])}">${signed(t[2], '')}</b></div>`).join('') : '<div class="empty">Hali yopilgan savdo yo\u2018q</div>';
+  const y = window.scrollY;
+  ({home:renderHome, trade:renderTrade, rz:renderRz, an:renderAn, set:renderSet})[TAB]();
+  const age = Math.round((nowS() - D.t)/60), st = $('stale');
+  if (age >= 3){ st.style.display = 'block';
+    st.innerHTML = `🕒 Ma‘lumot <b>${age < 60 ? age + ' daqiqa' : Math.round(age/60) + ' soat'}</b> oldingi. <u onclick="send({cmd:'refresh'})" style="cursor:pointer">🔄 Yangilash</u> — bot yangi tugma yuboradi.`; }
+  else st.style.display = 'none';
+  window.scrollTo(0, y);
 }
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  TAB = b.dataset.t; hap('sel');
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === 't-' + TAB));
+  window.scrollTo(0, 0); render();
+});
+setInterval(() => {
+  const cd = $('cd'); if (cd) cd.textContent = countdown(+cd.dataset.t);
+  if (TAB === 'home') renderSessions();
+}, 1000);
+window.addEventListener('resize', () => D && render());
 
-// Telegram o'z parametrlarini (#tgWebAppData=...) hash ga yozadi — shuning uchun holat ?d= da keladi
-function snapshotParam(){
-  const q = new URLSearchParams(location.search).get('d');
-  if (q) return q;
-  const h = (location.hash||'').slice(1);
-  if (h && !h.startsWith('tgWebApp')) return h.split('&')[0];
-  return '';
-}
-D = decode(snapshotParam());
-if (D && D.v === 1) { document.getElementById('app').style.display = 'block'; render(); }
-else { document.getElementById('err').style.display = 'block'; }
+(async () => {
+  D = await loadData();
+  if (D && D.v === 2){ $('app').style.display = 'block'; $('tabs').style.display = 'grid'; render(); updateSave(); }
+  else if (D && D.v === 1){ $('err').style.display = 'block'; $('err').innerHTML = '<h3>🔄 Panel yangilandi</h3><div class="muted">Botda istalgan tugmani bosing — yangi 📱 Panel tugmasi keladi.</div>'; }
+  else { $('err').style.display = 'block'; }
+})();
 </script>
 </body>
 </html>
