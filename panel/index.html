@@ -86,6 +86,17 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 .sec{display:none} .sec.on{display:block;animation:fade .18s ease}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #err{display:none}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;display:none;align-items:flex-end}
+.sheet.on{display:flex;animation:fade .15s}
+.sheet .box{background:var(--card);width:100%;max-height:78vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet .txt{white-space:pre-wrap;font-size:14.5px;line-height:1.45;margin:6px 0 14px}
+.loading{position:fixed;inset:0;z-index:39;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.25)}
+.loading.on{display:flex}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:var(--accent);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:16px;right:16px;top:12px;z-index:45;background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none;font-size:14px}
+.toast.on{display:block;animation:fade .15s}
+.live{display:inline-flex;align-items:center;gap:6px}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .kv:first-child{border-top:0}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
@@ -103,6 +114,10 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
   <section class="sec" id="t-an"></section>
   <section class="sec" id="t-set"></section>
 </div>
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div class="box"><h3 id="shT">✅ Bajarildi</h3><div class="txt" id="shX"></div>
+  <div class="grid g2" id="shB"><button class="p" onclick="closeSheet()">Yaxshi</button></div></div></div>
+<div class="loading" id="loading"><div class="spin"></div></div>
+<div class="toast" id="toast"></div>
 <div class="savebar" id="savebar"><button class="p" onclick="saveAll()">💾 Saqlash</button></div>
 <nav class="tabs" id="tabs" style="display:none">
   <button data-t="home" class="on"><span>🏠</span>Bosh</button>
@@ -117,6 +132,8 @@ const tg = window.Telegram ? window.Telegram.WebApp : null;
 const IN_TG = !!(tg && tg.platform && tg.platform !== 'unknown');   // pastki tugmadan ochilganda initData bo'sh bo'ladi
 if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor('secondary_bg_color'); }catch(e){} }
 let D = null, TAB = 'home';
+const QS = new URLSearchParams(location.search);
+const LIVE = {api: (QS.get('api') || '').replace(/\/$/, ''), on: false, at: 0, busy: false, fails: 0};
 const P = {set:{}, ops:[]};              // saqlanmagan o'zgarishlar
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -156,7 +173,49 @@ function pack(extra){
   if (extra) ops.push(extra);
   return ops.length === 1 ? ops[0] : {cmd:'batch', ops};
 }
+async function apiCall(kind, op){
+  const r = await fetch(LIVE.api + '/api/' + kind, {method: 'POST', headers: {'Content-Type': 'text/plain'},
+    body: JSON.stringify({init: tg.initData, op})});
+  let d = {}; try{ d = await r.json(); }catch(e){}
+  if (!r.ok || d.ok === false){
+    const m = {imzo: 'Telegram imzosi tasdiqlanmadi — panelni qayta oching', ruxsat: 'Sizda ruxsat yo‘q', "faqat ko'rish": 'Siz faqat ko‘ra olasiz',
+               tez: 'Juda tez — bir oz kuting'}[d.err] || d.err || ('Server xatosi ' + r.status);
+    throw new Error(m);
+  }
+  return d;
+}
+async function liveSnap(quiet){
+  if (LIVE.busy) return;
+  try{
+    const d = await apiCall('snap');
+    if (d.snap){ D = d.snap; LIVE.at = Date.now(); LIVE.fails = 0; render(); }
+  }catch(e){ LIVE.fails++; if (!quiet) toast('⚠️ ' + e.message); }
+}
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3500); }
+function richText(t){       // botning HTML matni: faqat <b>, <i>, <code>, <u> ruxsat
+  return esc(t).replace(/&lt;(\/?)(b|i|code|u)&gt;/g, '<$1$2>');
+}
+function sheet(title, text, chat){
+  $('shT').textContent = title; $('shX').innerHTML = richText(text);
+  $('shB').innerHTML = chat ? `<button onclick="closeSheet()">Panelda qolish</button><button class="p" onclick="tg.close()">💬 Chatga o‘tish</button>`
+                            : `<button class="p" style="grid-column:1/3" onclick="closeSheet()">Yaxshi</button>`;
+  $('sheet').classList.add('on');
+}
+function closeSheet(){ $('sheet').classList.remove('on'); }
+async function liveCmd(op){
+  if (op && op.cmd === 'refresh'){ hap('light'); await liveSnap(false); toast('🔄 Yangilandi'); return; }
+  LIVE.busy = true; $('loading').classList.add('on'); hap('medium');
+  try{
+    const d = await apiCall('cmd', op);
+    P.set = {}; P.ops = []; SYMS = null; updateSave();
+    if (d.snap){ D = d.snap; LIVE.at = Date.now(); }
+    render(); hap('success');
+    if (d.text) sheet(d.chat ? '💬 Davomi chatda' : '✅ Bajarildi', d.text, d.chat);
+  }catch(e){ hap('error'); sheet('⚠️ Bajarilmadi', e.message, false); }
+  finally{ LIVE.busy = false; $('loading').classList.remove('on'); }
+}
 function send(obj){
+  if (LIVE.on){ const op = pack(obj); liveCmd(op); return; }
   const payload = JSON.stringify(pack(obj));
   if (!IN_TG || !tg.sendData){ alert('Bu amal Telegram ichida, 📱 Panel tugmasi orqali ochilganda ishlaydi.\n\n' + payload); return; }
   hap('medium'); tg.sendData(payload);
@@ -274,7 +333,8 @@ function renderHome(){
       ${rz.on ? `<span class="pill v">🚀 Razgon ${Math.max(0,Math.round(rz.prog))}%</span>` : ''}
       ${!D.demo ? `<span class="pill ${D.real?'r':''}">💵 Real savdo ${D.real?'YOQILGAN':'o‘chiq'}</span>` : ''}
     </div>
-    <div class="muted small" style="margin-top:10px">🕒 Ma‘lumot: ${ago(D.t)} · ishlayapti ${D.up} soat · ${esc(D.srv)}</div>
+    <div class="muted small" style="margin-top:10px">${LIVE.on ? `<span class="live"><span class="dot g"></span><b style="color:var(--green)">Jonli</b></span> · <span id="liveAge">hozir</span>`
+      : '🕒 Ma‘lumot: ' + ago(D.t)} · ishlayapti ${D.up} soat · ${esc(D.srv)}</div>
   </div>
 
   <div class="grid g4" style="margin-bottom:12px">
@@ -644,7 +704,9 @@ function render(){
   const y = window.scrollY;
   ({home:renderHome, trade:renderTrade, rz:renderRz, an:renderAn, set:renderSet})[TAB]();
   const age = Math.round((nowS() - D.t)/60), st = $('stale');
-  if (age >= 3){ st.style.display = 'block';
+  if (LIVE.on){ st.style.display = LIVE.fails >= 2 ? 'block' : 'none';
+    st.innerHTML = '📡 Bot bilan aloqa uzildi — kompyuter yoki internet o‘chiqmi? Qayta urinilyapti…'; }
+  else if (age >= 3){ st.style.display = 'block';
     st.innerHTML = `🕒 Ma‘lumot <b>${age < 60 ? age + ' daqiqa' : Math.round(age/60) + ' soat'}</b> oldingi. <u onclick="send({cmd:'refresh'})" style="cursor:pointer">🔄 Yangilash</u> — bot yangi tugma yuboradi.`; }
   else st.style.display = 'none';
   window.scrollTo(0, y);
@@ -658,10 +720,23 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
 setInterval(() => {
   const cd = $('cd'); if (cd) cd.textContent = countdown(+cd.dataset.t);
   if (TAB === 'home') renderSessions();
+  const la = $('liveAge'); if (la && LIVE.at){ const s = Math.round((Date.now() - LIVE.at)/1000); la.textContent = s < 3 ? 'hozir' : s + ' soniya oldin'; }
 }, 1000);
+setInterval(() => { if (LIVE.on && !document.hidden && !$('sheet').classList.contains('on') && !pendingCount()) liveSnap(true); }, 5000);
+document.addEventListener('visibilitychange', () => { if (LIVE.on && !document.hidden) liveSnap(true); });
 window.addEventListener('resize', () => D && render());
 
 (async () => {
+  if (LIVE.api && IN_TG && tg.initData){            // chap pastdagi 📱 Panel tugmasi — jonli rejim
+    LIVE.on = true;
+    try{ const d = await apiCall('snap'); D = d.snap; LIVE.at = Date.now(); }
+    catch(e){ D = null; LIVE.err = e.message; }
+    if (D){ $('app').style.display = 'block'; $('tabs').style.display = 'grid'; render(); updateSave(); return; }
+    $('err').style.display = 'block';
+    $('err').innerHTML = `<h3>📡 Bot bilan aloqa yo‘q</h3><div class="muted">${esc(LIVE.err || '')}<br><br>Kompyuter yoqilgan va internetga ulanganmi? Bot qayta ishga tushganda manzil yangilanadi — panelni yopib, qayta oching.</div>
+      <button class="p" style="width:100%;margin-top:12px" onclick="location.reload()">🔄 Qayta urinish</button>`;
+    return;
+  }
   D = await loadData();
   if (D && D.v === 2){ $('app').style.display = 'block'; $('tabs').style.display = 'grid'; render(); updateSave(); }
   else if (D && D.v === 1){ $('err').style.display = 'block'; $('err').innerHTML = '<h3>🔄 Panel yangilandi</h3><div class="muted">Botda istalgan tugmani bosing — yangi 📱 Panel tugmasi keladi.</div>'; }
