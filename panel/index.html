@@ -556,7 +556,7 @@ function renderAn(){
         ${t && t[1] ? `<div class="grid g3" style="margin-top:10px">
           <div class="stat"><span class="muted small">Savdolar</span><b>${t[1]}</b></div>
           <div class="stat"><span class="muted small">Yutuq</span><b>${t[2]}%</b></div>
-          <div class="stat"><span class="muted small">PF</span><b class="${t[3]>=1?'pos':'neg'}">${t[3]}</b></div>
+          <div class="stat"><span class="muted small">PF</span><b class="${t[3]>=1.1?'pos':t[3]>=1?'':'neg'}">${(+t[3]).toFixed(2)}</b></div>
           <div class="stat"><span class="muted small">Natija</span><b class="${cls(t[4])}">${t[4]>0?'+':''}${t[4]}R</b></div>
           <div class="stat"><span class="muted small">Pasayish</span><b>${t[5]}R</b></div>
           <div class="stat"><span class="muted small">Foyda ehtimoli</span><b class="${t[6]>=70?'pos':t[6]>=50?'':'neg'}">${t[6]}%</b></div></div>`
