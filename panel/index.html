@@ -97,6 +97,21 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 .toast{position:fixed;left:16px;right:16px;top:12px;z-index:45;background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none;font-size:14px}
 .toast.on{display:block;animation:fade .15s}
 .live{display:inline-flex;align-items:center;gap:6px}
+.tabs{grid-template-columns:repeat(6,1fr)} .tabs button{font-size:10.5px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:42;display:none;align-items:flex-end}
+.modal.on{display:flex;animation:fade .15s}
+.modal .box{background:var(--card);width:100%;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.wl{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none} .wl::-webkit-scrollbar{display:none}
+.wl .q{flex:none;background:var(--soft);border-radius:12px;padding:7px 10px;min-width:92px}
+.wl .q.on{background:color-mix(in srgb,var(--accent) 22%,transparent);outline:1.5px solid var(--accent)}
+.wl .q b{display:block;font-size:13px} .wl .q span{font-size:12px;font-variant-numeric:tabular-nums}
+#tv{width:100%;height:340px;border-radius:12px;overflow:hidden}
+.bs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bs button{padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bs .sell{background:#dc2626;color:#fff} .bs .buy{background:#16a34a;color:#fff}
+.bs small{font-size:15px;font-weight:750;font-variant-numeric:tabular-nums}
+.inrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tagsrc{font-size:10.5px;padding:1px 5px;border-radius:5px;background:var(--soft2);margin-left:4px}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .kv:first-child{border-top:0}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
@@ -109,6 +124,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 <div id="app" style="display:none">
   <div id="stale" class="warn" style="display:none"></div>
   <section class="sec on" id="t-home"></section>
+  <section class="sec" id="t-chart"></section>
   <section class="sec" id="t-trade"></section>
   <section class="sec" id="t-rz"></section>
   <section class="sec" id="t-an"></section>
@@ -116,11 +132,13 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 </div>
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div class="box"><h3 id="shT">✅ Bajarildi</h3><div class="txt" id="shX"></div>
   <div class="grid g2" id="shB"><button class="p" onclick="closeSheet()">Yaxshi</button></div></div></div>
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
 <div class="loading" id="loading"><div class="spin"></div></div>
 <div class="toast" id="toast"></div>
 <div class="savebar" id="savebar"><button class="p" onclick="saveAll()">💾 Saqlash</button></div>
 <nav class="tabs" id="tabs" style="display:none">
   <button data-t="home" class="on"><span>🏠</span>Bosh</button>
+  <button data-t="chart"><span>📉</span>Grafik</button>
   <button data-t="trade"><span>📈</span>Savdo</button>
   <button data-t="rz"><span>🚀</span>Razgon</button>
   <button data-t="an"><span>📊</span>Tahlil</button>
@@ -209,8 +227,9 @@ async function liveCmd(op){
     const d = await apiCall('cmd', op);
     P.set = {}; P.ops = []; SYMS = null; updateSave();
     if (d.snap){ D = d.snap; LIVE.at = Date.now(); }
-    render(); hap('success');
-    if (d.text) sheet(d.chat ? '💬 Davomi chatda' : '✅ Bajarildi', d.text, d.chat);
+    render(); hap(/❌/.test(d.text || '') ? 'error' : 'success');
+    if (d.text) sheet(d.chat ? '💬 Davomi chatda' : /❌/.test(d.text) ? '⚠️ Bajarilmadi' : '✅ Bajarildi', d.text, d.chat);
+    if (String((op || {}).cmd || '').startsWith('t_') || op.cmd === 'batch'){ BOOK.at = 0; if (TAB === 'trade') loadBook(true); TERM.plKey = ''; setTimeout(termTick, 300); }
   }catch(e){ hap('error'); sheet('⚠️ Bajarilmadi', e.message, false); }
   finally{ LIVE.busy = false; $('loading').classList.remove('on'); }
 }
@@ -412,7 +431,8 @@ function renderSessions(){
 // ------------------------------------------------------------ 📈 SAVDO
 function renderTrade(){
   const c = D.cur, pos = D.pos||[], fpos = D.fpos||[], scan = D.scan||[], tr = D.tr||[];
-  $('t-trade').innerHTML = `
+  if (LIVE.on && !BOOK.data) loadBook(true);
+  $('t-trade').innerHTML = (LIVE.on ? bookHTML() + `<h3 style="margin:16px 4px 10px">🤖 Bot savdolari va skaner</h3>` : '') + `
   <div class="card">
     <h3>📂 Ochiq savdolar <span class="muted">${pos.length} / ${D.set.mp}</span></h3>
     ${pos.length ? pos.map(p => {
@@ -751,11 +771,305 @@ function symStage(){
   hap('sel'); updateSave(); render();
 }
 
+// ============================================================ 📉 GRAFIK + SAVDO OYNASI (faqat jonli rejimda)
+const TERM = {wl: null, sym: null, tf: 'H1', ind: {ema: 1, dc: 1, lines: 1}, chart: null, series: null, ema: null, dcU: null, dcL: null,
+  bars: [], d: 2, lastT: 0, q: {}, spec: {}, plines: [], plKey: '', mode: 'market', v: null, sl: '', tp: '', price: '', riskMode: 0, riskPct: null,
+  lines: [], built: false, busy: false, acc: null};
+const TF_LIST = ['M1','M5','M15','M30','H1','H4','D1'];
+function store(k, v){ try{ if (tg && tg.CloudStorage && IN_TG) tg.CloudStorage.setItem(k, JSON.stringify(v)); }catch(e){} try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function load(k, cb){
+  let done = false; const fin = v => { if (!done){ done = true; cb(v); } };
+  try{ const v = localStorage.getItem(k); if (v) return fin(JSON.parse(v)); }catch(e){}
+  try{ if (tg && tg.CloudStorage && IN_TG){ tg.CloudStorage.getItem(k, (err, v) => { try{ fin(v ? JSON.parse(v) : null); }catch(e){ fin(null); } }); setTimeout(() => fin(null), 1500); return; } }catch(e){}
+  fin(null);
+}
+async function apiQ(k, extra){ const d = await apiCall('q', Object.assign({k}, extra || {})); return d.data; }
+function openModal(html){ $('modalBox').innerHTML = html; $('modal').classList.add('on'); }
+function closeModal(){ $('modal').classList.remove('on'); }
+const px = (v, d) => (v == null || v === '' || isNaN(+v)) ? '—' : (+v).toFixed(d ?? TERM.d);
+let LWC = null;
+function loadLWC(){
+  if (LWC) return LWC;
+  LWC = new Promise((ok, bad) => { const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js';
+    s.onload = () => ok(window.LightweightCharts); s.onerror = () => { LWC = null; bad(new Error('Grafik kutubxonasi yuklanmadi')); }; document.head.appendChild(s); });
+  return LWC;
+}
+const shiftT = t => t + (5 - (D.uo ?? 2)) * 3600;          // server vaqti → Toshkent
+function emaArr(c, n){ const k = 2/(n+1), o = []; c.forEach((v,i) => o.push(i ? v*k + o[i-1]*(1-k) : v)); return o; }
+function atrLast(bars, n=14){ if (bars.length < n+2) return 0; let a = 0;
+  for (let i = 1; i < bars.length; i++){ const [,,h,l] = bars[i], pc = bars[i-1][4]; const tr = Math.max(h-l, Math.abs(h-pc), Math.abs(l-pc)); a = i === 1 ? tr : a + (tr - a)/n; } return a; }
+
+function renderChart(){
+  if (!LIVE.on){ $('t-chart').innerHTML = `<div class="card"><h3>📉 Grafik va savdo</h3><div class="muted">Grafik, jonli narxlar va qo‘lda savdo faqat jonli panelda ishlaydi.<br><br>
+    Telegram’da botning chap pastdagi <b>📱 Panel</b> tugmasi orqali oching.</div></div>`; return; }
+  if (!TERM.built) buildChart(); else updTerm();
+}
+function buildChart(){
+  TERM.built = true;
+  const def = [...new Set([...(D.sym||[]), 'XAUUSD','GER40','EURUSD','GBPUSD','USDJPY','XAGUSD','US100','BTCUSD'])];
+  $('t-chart').innerHTML = `
+  <div class="card" style="padding:12px">
+    <div class="row"><div onclick="openWL()" style="cursor:pointer"><b id="tSym" style="font-size:20px">—</b> <span class="muted">▾</span>
+      <div class="muted small" id="tDesc"></div></div>
+      <div style="text-align:right"><b id="tBid" class="mono" style="font-size:20px">—</b><div class="small" id="tChg"></div></div></div>
+    <div class="wl" id="tWL" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="padding:10px">
+    <div class="chips" id="tTF" style="margin-bottom:8px">${TF_LIST.map(t => `<span class="chip" data-tf="${t}" onclick="setTF('${t}')">${t}</span>`).join('')}</div>
+    <div id="tv"><div class="empty" style="padding-top:140px">⏳ Grafik yuklanmoqda…</div></div>
+    <div class="chips" style="margin-top:8px" id="tInd"></div>
+  </div>
+  <div class="card" id="tTicket"></div>
+  <div class="card"><h3>📂 Shu belgidagi savdolar</h3><div id="tPos"></div></div>`;
+  load('wl', v => { TERM.wl = Array.isArray(v) && v.length ? v : def; TERM.sym = TERM.wl[0]; load('tf', t => { if (TF_LIST.includes(t)) TERM.tf = t; openSym(TERM.sym); }); });
+}
+function indHTML(){
+  return [['ema','〰️ EMA200'],['dc','📏 Donchian 20'],['lines','📌 Savdolar']].map(([k,l]) =>
+    `<span class="chip ${TERM.ind[k]?'on':''}" onclick="TERM.ind.${k}=TERM.ind.${k}?0:1;drawInd();drawLines(true);$('tInd').innerHTML=indHTML()">${l}</span>`).join('');
+}
+async function openSym(sym){
+  TERM.sym = sym; TERM.lastT = 0; TERM.sl = TERM.tp = TERM.price = ''; TERM.v = null;
+  document.querySelectorAll('#tTF .chip').forEach(c => c.classList.toggle('on', c.dataset.tf === TERM.tf));
+  $('tInd').innerHTML = indHTML(); $('tSym').textContent = sym; renderWL();
+  try{
+    const [lw, c, sp] = await Promise.all([loadLWC(), apiQ('candles', {sym, tf: TERM.tf, count: 400}), apiQ('spec', {sym}).catch(() => ({}))]);
+    TERM.spec = sp || {}; TERM.d = c.d; TERM.bars = c.bars; TERM.lines = c.lines || [];
+    $('tDesc').textContent = (sp && sp.desc ? sp.desc + ' · ' : '') + (c.n !== sym ? c.n : '');
+    if (!TERM.chart) makeChart(lw);
+    TERM.series.applyOptions({priceFormat: {type: 'price', precision: c.d, minMove: Math.pow(10, -c.d)}});
+    TERM.series.setData(c.bars.map(b => ({time: shiftT(b[0]), open: b[1], high: b[2], low: b[3], close: b[4]})));
+    TERM.lastT = c.bars.length ? c.bars[c.bars.length-1][0] : 0;
+    drawInd(); drawLines(true); TERM.chart.timeScale().scrollToRealTime();
+    renderTicket(); renderSymPos();
+  }catch(e){ $('tv').innerHTML = `<div class="empty" style="padding-top:130px">⚠️ ${esc(e.message)}</div>`; TERM.chart = null; }
+}
+function makeChart(lw){
+  const el = $('tv'); el.innerHTML = '';
+  const txt = cssv('--muted') || '#8b94a5';
+  TERM.chart = lw.createChart(el, {width: el.clientWidth, height: 340, layout: {background: {color: 'transparent'}, textColor: txt, fontSize: 11},
+    grid: {vertLines: {color: 'rgba(127,127,127,.08)'}, horzLines: {color: 'rgba(127,127,127,.08)'}},
+    timeScale: {timeVisible: true, secondsVisible: false, borderVisible: false, rightOffset: 4}, rightPriceScale: {borderVisible: false},
+    crosshair: {mode: 0}, handleScale: {axisPressedMouseMove: true}, localization: {locale: 'ru-RU'}});
+  TERM.series = TERM.chart.addCandlestickSeries({upColor: '#22c55e', downColor: '#ef4444', borderVisible: false, wickUpColor: '#22c55e', wickDownColor: '#ef4444'});
+  const ln = (c, st) => TERM.chart.addLineSeries({color: c, lineWidth: 1, lineStyle: st || 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
+  TERM.ema = ln('#f59e0b'); TERM.dcU = ln('rgba(59,130,246,.7)', 2); TERM.dcL = ln('rgba(59,130,246,.7)', 2);
+  new ResizeObserver(() => TERM.chart && TERM.chart.applyOptions({width: el.clientWidth})).observe(el);
+}
+function drawInd(){
+  if (!TERM.chart) return;
+  const b = TERM.bars, t = b.map(x => shiftT(x[0]));
+  if (TERM.ind.ema && b.length > 50){ const e = emaArr(b.map(x => x[4]), 200); TERM.ema.setData(t.map((tt,i) => ({time: tt, value: e[i]})).slice(Math.min(150, b.length-1))); } else TERM.ema.setData([]);
+  if (TERM.ind.dc && b.length > 25){ const U = [], L = [];
+    for (let i = 20; i < b.length; i++){ let h = -1e18, l = 1e18; for (let j = i-20; j < i; j++){ h = Math.max(h, b[j][2]); l = Math.min(l, b[j][3]); } U.push({time: t[i], value: h}); L.push({time: t[i], value: l}); }
+    TERM.dcU.setData(U); TERM.dcL.setData(L); } else { TERM.dcU.setData([]); TERM.dcL.setData([]); }
+}
+function drawLines(force){
+  if (!TERM.series) return;
+  const key = JSON.stringify([TERM.ind.lines, TERM.lines.map(l => [l.tk, l.price, l.sl, l.tp])]);
+  if (!force && key === TERM.plKey) return;
+  TERM.plKey = key; TERM.plines.forEach(p => { try{ TERM.series.removePriceLine(p); }catch(e){} }); TERM.plines = [];
+  if (!TERM.ind.lines) return;
+  const add = (price, color, title, style) => { if (price) TERM.plines.push(TERM.series.createPriceLine({price, color, lineWidth: 1, lineStyle: style ?? 0, axisLabelVisible: true, title})); };
+  TERM.lines.forEach(l => { const ic = l.src === 'bot' ? '🤖' : l.src === 'panel' ? '👤' : '•';
+    add(l.price, l.k === 'ord' ? '#a855f7' : (l.side.startsWith('BUY') ? '#22c55e' : '#ef4444'), `${ic} ${l.side} ${l.v}`, l.k === 'ord' ? 2 : 0);
+    add(l.sl, '#ef4444', 'SL', 2); add(l.tp, '#22c55e', 'TP', 2); });
+}
+function setTF(t){ TERM.tf = t; store('tf', t); hap('sel'); openSym(TERM.sym); }
+function renderWL(){
+  const el = $('tWL'); if (!el || !TERM.wl) return;
+  el.innerHTML = TERM.wl.map(s => { const q = TERM.q[s];
+    return `<div class="q ${s===TERM.sym?'on':''}" onclick="hap('sel');openSym('${esc(s)}')"><b>${esc(s)}</b>
+      <span class="${q?cls(q.ch):''}">${q ? (+q.b).toFixed(q.d) : '—'}</span> <span class="muted small ${q?cls(q.ch):''}">${q ? (q.ch>0?'+':'')+q.ch+'%' : ''}</span></div>`; }).join('') +
+    `<div class="q" onclick="openWL()" style="min-width:56px;text-align:center"><b>＋</b><span class="muted">qo‘shish</span></div>`;
+}
+function openWL(){
+  openModal(`<h3>⭐ Bozor ro‘yxati</h3>
+    <div class="row"><input id="wlQ" placeholder="Qidirish: gold, eur, us30, btc…" oninput="wlSearch(this.value)" autocomplete="off"></div>
+    <div id="wlRes" style="margin-top:8px"></div>
+    <div class="muted small" style="margin:10px 0 4px">Ro‘yxatingiz (✕ — olib tashlash):</div>
+    <div class="chips" id="wlMine">${TERM.wl.map(s => `<span class="chip on" onclick="wlDel('${esc(s)}')">${esc(s)} ✕</span>`).join('')}</div>
+    <button style="width:100%;margin-top:14px" onclick="closeModal()">Yopish</button>`);
+}
+let WLT = null;
+function wlSearch(v){ clearTimeout(WLT); WLT = setTimeout(async () => {
+  try{ const r = await apiQ('search', {q: v}); $('wlRes').innerHTML = r.map(([n, d]) => `<div class="item"><div><b>${esc(n)}</b><div class="muted small">${esc(d)}</div></div>
+      ${TERM.wl.includes(n) ? '<span class="muted small">bor</span>' : `<button class="sm" onclick="wlAdd('${esc(n)}')">＋</button>`}</div>`).join('') || '<div class="empty">Topilmadi</div>';
+  }catch(e){ $('wlRes').innerHTML = `<div class="empty">⚠️ ${esc(e.message)}</div>`; } }, 350); }
+function wlAdd(n){ if (!TERM.wl.includes(n)){ TERM.wl.push(n); store('wl', TERM.wl); } hap('success'); closeModal(); renderWL(); openSym(n); }
+function wlDel(n){ if (TERM.wl.length <= 1) return; TERM.wl = TERM.wl.filter(x => x !== n); store('wl', TERM.wl); if (TERM.sym === n) openSym(TERM.wl[0]); openWL(); renderWL(); }
+
+// ---- savdo oynasi
+function lotFromRisk(entry, sl){
+  const s = TERM.spec, eq = (TERM.acc && TERM.acc.eq) || D.eq;
+  if (!s.ts || !s.tv || !sl || !entry) return null;
+  const per = Math.abs(entry - sl) / s.ts * s.tv; if (!per) return null;
+  const raw = eq * (TERM.riskPct ?? D.set.risk) / 100 / per, st = s.vstep || 0.01;
+  return Math.max(s.vmin || st, Math.floor(raw / st + 1e-9) * st);
+}
+function money_at(entry, lvl, v){ const s = TERM.spec; if (!s.ts || !s.tv || !lvl || !entry || !v) return null; return Math.abs(entry - lvl) / s.ts * s.tv * v; }
+function renderTicket(){
+  const el = $('tTicket'); if (!el) return;
+  const s = TERM.spec, st = s.vstep || 0.01, q = TERM.q[TERM.sym] || {};
+  if (TERM.v == null) TERM.v = s.vmin || 0.01;
+  if (TERM.riskPct == null) TERM.riskPct = D.set.risk;
+  const pend = TERM.mode === 'pending';
+  el.innerHTML = `<div class="seg" style="margin-bottom:10px">
+      <button class="${!pend?'on':''}" onclick="TERM.mode='market';hap('sel');renderTicket()">⚡ Bozor narxida</button>
+      <button class="${pend?'on':''}" onclick="TERM.mode='pending';hap('sel');renderTicket()">⏳ Kutilayotgan</button></div>
+    ${pend ? `<label class="f">Order narxi</label><input id="tPrice" type="number" inputmode="decimal" step="any" value="${TERM.price}" placeholder="${px(q.b)}" oninput="TERM.price=this.value;updRisk()">` : ''}
+    <div class="stepper" style="border:0;padding-top:${pend?10:0}px"><div class="lbl">📦 Lot <small id="tLotHint">${s.vmin ? `min ${s.vmin} · qadam ${st}` : ''}</small></div>
+      <div class="ctl"><button onclick="TERM.riskMode=0;TERM.v=Math.max(${s.vmin||st},+(TERM.v-${st}).toFixed(4));renderTicket()">−</button>
+      <input id="tLot" type="number" inputmode="decimal" step="${st}" value="${TERM.v}" style="width:84px;text-align:center;padding:7px" oninput="TERM.riskMode=0;TERM.v=+this.value;updRisk()">
+      <button onclick="TERM.riskMode=0;TERM.v=+(+TERM.v+${st}).toFixed(4);renderTicket()">+</button></div></div>
+    <div class="row" style="margin:2px 0 8px"><span class="chip ${TERM.riskMode?'on':''}" onclick="TERM.riskMode=TERM.riskMode?0:1;updRisk(true)">⚖️ Lotni riskdan hisoblash</span>
+      <span class="row" style="gap:4px"><button class="sm" style="padding:4px 9px" onclick="TERM.riskPct=Math.max(0.1,+(TERM.riskPct-0.25).toFixed(2));updRisk(true)">−</button>
+      <b id="tRiskPct" class="mono">${TERM.riskPct}%</b><button class="sm" style="padding:4px 9px" onclick="TERM.riskPct=Math.min(10,+(TERM.riskPct+0.25).toFixed(2));updRisk(true)">+</button></span></div>
+    <div class="inrow">
+      <div><label class="f">🛑 Stop (narx)</label><input id="tSL" type="number" inputmode="decimal" step="any" value="${TERM.sl}" placeholder="yo‘q" oninput="TERM.sl=this.value;updRisk()"></div>
+      <div><label class="f">🎯 Take (narx)</label><input id="tTP" type="number" inputmode="decimal" step="any" value="${TERM.tp}" placeholder="yo‘q" oninput="TERM.tp=this.value;updRisk()"></div>
+    </div>
+    <div class="chips" style="margin:8px 0">
+      <span class="chip" onclick="quickSL('BUY')">🟢 BUY uchun stop 3 ATR</span><span class="chip" onclick="quickSL('SELL')">🔴 SELL uchun stop 3 ATR</span>
+      <span class="chip" onclick="quickTP(2)">🎯 Take 2R</span><span class="chip" onclick="TERM.sl=TERM.tp='';renderTicket()">✕ Tozalash</span></div>
+    <div class="muted small" id="tRisk" style="margin-bottom:10px"></div>
+    <div class="bs">
+      <button class="sell" onclick="order('SELL')"><span>SELL${pend?' ⏳':''}</span><small id="tSell">${px(q.b)}</small></button>
+      <button class="buy" onclick="order('BUY')"><span>BUY${pend?' ⏳':''}</span><small id="tBuy">${px(q.a)}</small></button>
+    </div>
+    <div class="muted small" style="margin-top:8px;text-align:center">${D.demo ? '🧪 Demo hisob' : '💵 <b class="neg">REAL HISOB — haqiqiy pul</b>'} · spred <span id="tSp">${q.sp ?? '—'}</span> · qo‘lda ochilgan savdoni bot boshqarmaydi</div>`;
+  updRisk();
+}
+function guessSide(){ const sl = +TERM.sl, q = TERM.q[TERM.sym]; if (!sl || !q) return null; return sl < q.b ? 'BUY' : 'SELL'; }
+function updRisk(rerender){
+  const q = TERM.q[TERM.sym]; if (!q){ return; }
+  const side = guessSide() || 'BUY', entry = TERM.mode === 'pending' && +TERM.price ? +TERM.price : (side === 'BUY' ? q.a : q.b);
+  if (TERM.riskMode){ const l = lotFromRisk(entry, +TERM.sl); if (l){ TERM.v = +l.toFixed(4); const li = $('tLot'); if (li && document.activeElement !== li) li.value = TERM.v; } }
+  if ($('tRiskPct')) $('tRiskPct').textContent = TERM.riskPct + '%';
+  const r = money_at(entry, +TERM.sl, TERM.v), w = money_at(entry, +TERM.tp, TERM.v), eq = (TERM.acc && TERM.acc.eq) || D.eq, cur = D.cur;
+  const el = $('tRisk'); if (el) el.innerHTML = (r ? `🛑 Xavf: <b class="neg">${fmt(r)} ${esc(cur)}</b> (${fmt(r/eq*100,2)}%)` : '🛑 Stopsiz — xavf cheklanmagan')
+    + (w ? ` · 🎯 Foyda: <b class="pos">${fmt(w)} ${esc(cur)}</b>${r ? ` (${fmt(w/r,1)}R)` : ''}` : '')
+    + (TERM.riskMode && !+TERM.sl ? '<br>⚖️ Lotni hisoblash uchun avval stop qo‘ying' : '');
+  if (rerender) renderTicket();
+}
+function quickSL(side){
+  const a = atrLast(TERM.bars), q = TERM.q[TERM.sym]; if (!a || !q){ toast('ATR hisoblanmadi'); return; }
+  const entry = TERM.mode === 'pending' && +TERM.price ? +TERM.price : (side === 'BUY' ? q.a : q.b);
+  TERM.sl = (side === 'BUY' ? entry - 3*a : entry + 3*a).toFixed(TERM.d); hap('sel'); renderTicket();
+}
+function quickTP(R){
+  const q = TERM.q[TERM.sym], sl = +TERM.sl; if (!sl || !q){ toast('Avval stop qo‘ying'); return; }
+  const side = guessSide(), entry = TERM.mode === 'pending' && +TERM.price ? +TERM.price : (side === 'BUY' ? q.a : q.b);
+  TERM.tp = (side === 'BUY' ? entry + R*(entry - sl) : entry - R*(sl - entry)).toFixed(TERM.d); hap('sel'); renderTicket();
+}
+function order(side){
+  const q = TERM.q[TERM.sym]; if (!q){ toast('Narx hali kelmadi'); return; }
+  const v = +TERM.v, sl = +TERM.sl || 0, tp = +TERM.tp || 0, pend = TERM.mode === 'pending';
+  if (!v){ toast('Lotni kiriting'); return; }
+  let op, txt;
+  if (pend){
+    const p = +TERM.price; if (!p){ toast('Order narxini kiriting'); return; }
+    const kind = side === 'BUY' ? (p < q.a ? 'buy_limit' : 'buy_stop') : (p > q.b ? 'sell_limit' : 'sell_stop');
+    op = {cmd: 't_pending', sym: TERM.sym, kind, price: p, v, sl, tp};
+    txt = `${kind.replace('_',' ').toUpperCase()} ${TERM.sym} ${v} lot @ ${p}`;
+  } else {
+    op = {cmd: 't_market', sym: TERM.sym, side, v, sl, tp};
+    txt = `${side} ${TERM.sym} ${v} lot @ ~${side === 'BUY' ? q.a : q.b}`;
+  }
+  const entry = pend ? +TERM.price : (side === 'BUY' ? q.a : q.b), r = money_at(entry, sl, v);
+  txt += `\nStop: ${sl || 'yo‘q'} · Take: ${tp || 'yo‘q'}` + (r ? `\nXavf: ${fmt(r)} ${D.cur}` : '\n⚠️ Stopsiz savdo!') + (D.demo ? '' : '\n\n💵 REAL HISOB — haqiqiy pul bilan!');
+  ask(txt + '\n\nTasdiqlaysizmi?', op);
+}
+function renderSymPos(){
+  const el = $('tPos'); if (!el) return;
+  el.innerHTML = TERM.lines.length ? TERM.lines.map(l => `<div class="item"><div><span class="tag ${l.side.startsWith('BUY')?'b':'s'}">${esc(l.side)}</span>${l.v} lot @ ${px(l.price)}
+      <span class="tagsrc">${l.src==='bot'?'🤖 bot':l.src==='panel'?'👤 siz':'⚠️ boshqa'}</span>
+      <div class="muted small">🛑 ${px(l.sl)} · 🎯 ${px(l.tp)}</div></div>
+      <div class="row" style="gap:6px">${l.k==='pos' ? `<b class="${cls(l.pl)} mono">${signed(l.pl,'')}</b>` : ''}
+      <button class="sm" onclick="${l.k==='pos'?`editPos(${l.tk},${l.sl||0},${l.tp||0},${l.v})`:`editOrd(${l.tk},${l.price},${l.sl||0},${l.tp||0})`}">✏️</button></div></div>`).join('')
+    : '<div class="empty">Bu belgida ochiq savdo yoki order yo‘q</div>';
+}
+function updTerm(){
+  const q = TERM.q[TERM.sym];
+  if (q){ $('tBid').textContent = (+q.b).toFixed(q.d); const c = $('tChg'); c.textContent = (q.ch>0?'+':'') + q.ch + '% bugun'; c.className = 'small ' + cls(q.ch);
+    if ($('tSell')) $('tSell').textContent = (+q.b).toFixed(q.d); if ($('tBuy')) $('tBuy').textContent = (+q.a).toFixed(q.d); if ($('tSp')) $('tSp').textContent = q.sp; }
+  renderWL();
+}
+async function termTick(){
+  if (!LIVE.on || TAB !== 'chart' || !TERM.wl || TERM.busy || document.hidden) return;
+  TERM.busy = true;
+  try{
+    const r = await apiQ('tick', {syms: TERM.wl, chart: TERM.chart ? {sym: TERM.sym, tf: TERM.tf, since: TERM.lastT} : null});
+    r.q.forEach(([s, v]) => { if (v) TERM.q[s] = v; }); TERM.acc = r.acc;
+    if (r.c && r.c.sym === TERM.sym && r.c.tf === TERM.tf && TERM.series){
+      r.c.bars.forEach(b => { TERM.series.update({time: shiftT(b[0]), open: b[1], high: b[2], low: b[3], close: b[4]});
+        const i = TERM.bars.findIndex(x => x[0] === b[0]); if (i >= 0) TERM.bars[i] = b; else { TERM.bars.push(b); if (TERM.bars.length > 1500) TERM.bars.shift(); } });
+      if (r.c.bars.length){ const nt = r.c.bars[r.c.bars.length-1][0]; if (nt !== TERM.lastT){ TERM.lastT = nt; drawInd(); } }
+      const lk = JSON.stringify(r.c.lines); if (lk !== JSON.stringify(TERM.lines)){ TERM.lines = r.c.lines; drawLines(); renderSymPos(); }
+    }
+    updTerm(); updRisk(); LIVE.fails = 0;
+  }catch(e){ LIVE.fails++; }
+  finally{ TERM.busy = false; }
+}
+setInterval(termTick, 2000);
+
+// ---- pozitsiya / order tahrirlash (Grafik va Savdo bo'limlarida)
+function editPos(tk, sl, tp, v){
+  openModal(`<h3>✏️ Savdo #${tk}</h3>
+    <div class="inrow"><div><label class="f">🛑 Stop</label><input id="eSL" type="number" inputmode="decimal" step="any" value="${sl||''}" placeholder="yo‘q"></div>
+      <div><label class="f">🎯 Take</label><input id="eTP" type="number" inputmode="decimal" step="any" value="${tp||''}" placeholder="yo‘q"></div></div>
+    <button class="p" style="width:100%;margin-top:10px" onclick="const a=+$('eSL').value||0,b=+$('eTP').value||0;closeModal();ask('Stop: '+(a||'yo‘q')+' · Take: '+(b||'yo‘q')+' — saqlansinmi?',{cmd:'t_modify',tk:${tk},sl:a,tp:b})">💾 Stop/Take saqlash</button>
+    <label class="f" style="margin-top:14px">🔒 Yopish (lot, jami ${v})</label>
+    <div class="chips" style="margin-bottom:8px">${[25,50,75,100].map(p => `<span class="chip" onclick="$('eV').value=(${v}*${p}/100).toFixed(2)">${p}%</span>`).join('')}</div>
+    <div class="row"><input id="eV" type="number" inputmode="decimal" step="any" value="${v}">
+      <button class="d" onclick="const x=+$('eV').value;closeModal();ask((x>=${v}?'To‘liq':'Qisman ('+x+' lot)')+' yopilsinmi?',{cmd:'t_close',tk:${tk},v:x>=${v}?0:x})">Yopish</button></div>
+    <button style="width:100%;margin-top:14px" onclick="closeModal()">Bekor qilish</button>`);
+}
+function editOrd(tk, price, sl, tp){
+  openModal(`<h3>✏️ Order #${tk}</h3>
+    <label class="f">Narx</label><input id="oP" type="number" inputmode="decimal" step="any" value="${price}">
+    <div class="inrow"><div><label class="f">🛑 Stop</label><input id="oSL" type="number" inputmode="decimal" step="any" value="${sl||''}" placeholder="yo‘q"></div>
+      <div><label class="f">🎯 Take</label><input id="oTP" type="number" inputmode="decimal" step="any" value="${tp||''}" placeholder="yo‘q"></div></div>
+    <div class="grid g2" style="margin-top:12px">
+      <button class="d" onclick="closeModal();ask('Order #${tk} o‘chirilsinmi?',{cmd:'t_odel',tk:${tk}})">🗑 O‘chirish</button>
+      <button class="p" onclick="const p=+$('oP').value,a=+$('oSL').value||0,b=+$('oTP').value||0;closeModal();send({cmd:'t_omod',tk:${tk},price:p,sl:a,tp:b})">💾 Saqlash</button></div>
+    <button style="width:100%;margin-top:10px" onclick="closeModal()">Bekor qilish</button>`);
+}
+
+// ---- 📈 Savdo bo'limi uchun to'liq ro'yxat (jonli rejimda)
+const BOOK = {data: null, days: 7, at: 0, busy: false};
+async function loadBook(force){
+  if (!LIVE.on || BOOK.busy || (!force && Date.now() - BOOK.at < 4000)) return;
+  BOOK.busy = true;
+  try{ BOOK.data = await apiQ('book', {days: BOOK.days}); BOOK.at = Date.now(); if (TAB === 'trade' && !typing()) renderTrade(); }
+  catch(e){} finally{ BOOK.busy = false; }
+}
+setInterval(() => { if (TAB === 'trade' && !document.hidden && !$('modal').classList.contains('on')) loadBook(); }, 5000);
+function bookHTML(){
+  const B = BOOK.data; if (!B) return '<div class="card"><div class="empty">⏳ Yuklanmoqda…</div></div>';
+  const src = s => `<span class="tagsrc">${s==='bot'?'🤖 bot':s==='panel'?'👤 siz':s==='manual'?'✋ MT5':'⚠️ boshqa'}</span>`;
+  const tot = B.hist.reduce((a, h) => a + h[5], 0);
+  return `<div class="card"><h3>📂 Barcha ochiq savdolar <span class="muted">${B.pos.length}</span></h3>
+    ${B.pos.length ? B.pos.map(p => { const [tk,sym,side,v,op,cur,sl,tp,pl,sw,s] = p;
+      return `<div class="item"><div><span class="tag ${side==='BUY'?'b':'s'}">${side}</span><b>${esc(sym)}</b> <span class="muted">${v} lot</span>${src(s)}
+        <div class="muted small">${op} → ${cur} · 🛑 ${sl||'—'} · 🎯 ${tp||'—'}</div></div>
+        <div class="row" style="gap:6px"><b class="${cls(pl)} mono">${signed(pl,'')}</b><button class="sm" onclick="editPos(${tk},${sl||0},${tp||0},${v})">✏️</button></div></div>`; }).join('')
+      : '<div class="empty">Ochiq savdo yo‘q</div>'}</div>
+  <div class="card"><h3>⏳ Kutilayotgan orderlar <span class="muted">${B.ord.length}</span></h3>
+    ${B.ord.length ? B.ord.map(o => { const [tk,sym,type,v,p,sl,tp,s] = o;
+      return `<div class="item"><div><b>${esc(type)}</b> ${esc(sym)} <span class="muted">${v} lot @ ${p}</span>${src(s)}<div class="muted small">🛑 ${sl||'—'} · 🎯 ${tp||'—'}</div></div>
+        <button class="sm" onclick="editOrd(${tk},${p},${sl||0},${tp||0})">✏️</button></div>`; }).join('') : '<div class="empty">Order yo‘q</div>'}</div>
+  <div class="card"><h3>📜 Bitimlar tarixi <span class="muted ${cls(tot)}">${signed(tot,'')}</span></h3>
+    <div class="seg">${[[1,'Bugun'],[7,'7 kun'],[30,'30 kun'],[90,'90 kun']].map(([d,l]) => `<button class="${BOOK.days===d?'on':''}" onclick="BOOK.days=${d};BOOK.data=null;renderTrade();loadBook(true)">${l}</button>`).join('')}</div>
+    ${B.hist.length ? B.hist.slice(0, 60).map(h => `<div class="item"><div><b>${esc(h[1])}</b> <span class="muted small">${h[3]} lot @ ${h[4]}</span>${src(h[6])}
+      <div class="muted small">${tz5(h[0] - (D.uo ?? 2)*3600)}</div></div><b class="${cls(h[5])} mono">${signed(h[5],'')}</b></div>`).join('') : '<div class="empty">Bu davrda bitim yo‘q</div>'}</div>`;
+}
+
 // ------------------------------------------------------------ umumiy
 function render(){
   if (typing()){ LATER = true; return; }
   const y = window.scrollY;
-  ({home:renderHome, trade:renderTrade, rz:renderRz, an:renderAn, set:renderSet})[TAB]();
+  ({home:renderHome, chart:renderChart, trade:renderTrade, rz:renderRz, an:renderAn, set:renderSet})[TAB]();
   const age = Math.round((nowS() - D.t)/60), st = $('stale');
   if (LIVE.on){ st.style.display = LIVE.fails >= 2 ? 'block' : 'none';
     st.innerHTML = '📡 Bot bilan aloqa uzildi — kompyuter yoki internet o‘chiqmi? Qayta urinilyapti…'; }
