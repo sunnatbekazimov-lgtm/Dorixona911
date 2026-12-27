@@ -535,6 +535,8 @@ function renderRz(){
       : '<div class="empty">Hisoblash uchun tarix yetarli emas</div>'}
   </div>
 
+  ${rzTestHTML()}
+
   ${!rz.on ? `<button class="p" style="width:100%;padding:15px;margin-bottom:12px" ${D.demo?'':'disabled'}
     onclick="ask('Razgon boshlansinmi? Risk ${V('rr')}%, maqsad ×${V('rx')}, to‘xtash −${V('rs')}%.${pendingCount()?' (o‘zgarishlar ham saqlanadi)':''}',{cmd:'rz',on:1})">🚀 RAZGONNI BOSHLASH</button>` : ''}
 
@@ -547,6 +549,29 @@ function renderRz(){
   <div class="warn">⚠️ Razgon foydani ham, zararni ham bir necha barobar oshiradi.</div>`;
 }
 
+
+function rzTestHTML(){
+  const L = (D.rzs || []).slice(); if (!L.length) return '';
+  L.sort((a,b) => ((b.mc||{}).mean||0) - ((a.mc||{}).mean||0));
+  const medal = i => ['🥇','🥈','🥉'][i] || `<span class="muted">${i+1}.</span>`;
+  return `<div class="card"><h3>🧪 Razgon sinovi <span class="muted">${L.length} xil</span></h3>
+    <div class="muted small" style="margin-bottom:6px">Har bir razgon sozlamasi asosiy strategiya savdolari ustida <b>virtual hisobda</b> sinaladi:
+      1 yillik tarix, 4 000 marta Monte-Karlo va bugundan jonli sessiya. Tartib — o‘rtacha natija bo‘yicha.</div>
+    ${L.map((v,i) => { const [rk,x,sp,q,sm] = v.s, m = v.mc || {}, h = v.hist, lv = v.live || {};
+      const prog = lv.cur ? Math.max(0, Math.min(100, (lv.cur - 1) / (x - 1) * 100)) : 0;
+      return `<div class="item" style="flex-direction:column;align-items:stretch;padding:12px 0">
+        <div class="row"><div><span style="font-size:17px">${medal(i)}</span> <b>${esc(v.t)}</b></div>
+          ${m.mean ? `<b class="${m.mean>=1?'pos':'neg'}">×${m.mean}</b>` : ''}</div>
+        <div class="muted small">risk ${rk}% · maqsad ×${x} · to‘xtash −${sp}% · qulf ${q?q+'%':'yo‘q'}${sm?' · 🧠':''}</div>
+        ${v.mc ? `<div class="row small" style="margin-top:6px"><span>🏁 maqsad ${m.t}%</span><span>🔒 ${m.l}%</span><span class="neg">🛑 ${m.s}%</span>${m.d?`<span class="muted">≈${m.d} kun</span>`:''}</div>
+          <div class="bar" style="display:flex"><i style="width:${m.t}%;background:#22c55e;border-radius:0"></i><i style="width:${m.l}%;background:#3b82f6;border-radius:0"></i><i style="width:${m.s}%;background:#ef4444;border-radius:0"></i></div>` : '<div class="muted small">hisoblanmoqda…</div>'}
+        ${h ? `<div class="muted small">📜 1 yilda: 🏁 ${h.target} · 🔒 ${h.lock} · 🛑 ${h.stop} marta · jami <b class="${h.growth>=1?'pos':'neg'}">×${h.growth}</b></div>` : ''}
+        <div class="muted small">🟢 Jonli sessiya: ${lv.n ? `×${lv.cur} (${Math.round(prog)}% maqsadgacha) · ${lv.n} savdo` : 'hali savdo yo‘q'}${(lv.target||lv.stop||lv.lock) ? ` · tugagan: 🏁${lv.target} 🔒${lv.lock} 🛑${lv.stop}` : ''}</div>
+        ${lv.n ? `<div class="bar"><i style="width:${prog}%"></i></div>` : ''}
+        ${v.id !== 'mine' ? `<button class="sm" style="margin-top:6px" onclick="ask('${esc(v.t)} sozlamasi razgonga qo‘yilsinmi? (risk ${rk}%, ×${x}, −${sp}%). Razgon o‘zi boshlanmaydi.',{cmd:'set',v:{rr:${rk},rx:${x},rs:${sp},rq:${q},rk:${sm}}})">⚙️ Shu sozlamani olish</button>` : '<span class="pill v" style="align-self:flex-start;margin-top:6px">hozirgi sozlama</span>'}
+      </div>`; }).join('')}
+    <div class="muted small" style="margin-top:6px">×1.5 — o‘rtacha hisob 1,5 barobar. Monte-Karlo — kafolat emas, ehtimol.</div></div>`;
+}
 // ------------------------------------------------------------ 📊 TAHLIL
 let AN = 'rey', REY = 'live';
 function spark(id, pts){
