@@ -229,7 +229,15 @@ function render(){
       <b class="${cls(t[2])}">${signed(t[2], '')}</b></div>`).join('') : '<div class="empty">Hali yopilgan savdo yo\u2018q</div>';
 }
 
-D = decode((location.hash||'').slice(1));
+// Telegram o'z parametrlarini (#tgWebAppData=...) hash ga yozadi — shuning uchun holat ?d= da keladi
+function snapshotParam(){
+  const q = new URLSearchParams(location.search).get('d');
+  if (q) return q;
+  const h = (location.hash||'').slice(1);
+  if (h && !h.startsWith('tgWebApp')) return h.split('&')[0];
+  return '';
+}
+D = decode(snapshotParam());
 if (D && D.v === 1) { document.getElementById('app').style.display = 'block'; render(); }
 else { document.getElementById('err').style.display = 'block'; }
 </script>
