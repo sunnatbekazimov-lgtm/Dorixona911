@@ -614,7 +614,7 @@ function reyHTML(){
   ${rows.map((r,i) => { const o = r[key] || {}, other = r[key==='live'?'hist':'live'] || {}, cur = r.id === 'joriy';
     return `<div class="card" style="${cur?'outline:2px solid var(--accent);outline-offset:-2px':''}">
       <div class="row"><div style="min-width:0"><span style="font-size:18px">${medal(i)}</span> <b>${esc(r.t)}</b></div>
-        ${cur ? '<span class="pill v">⭐ asosiy</span>' : r.so ? '<span class="pill">🧪 faqat soya</span>' : (r.live.open ? `<span class="pill a">${r.live.open} ochiq</span>` : '')}</div>
+        ${cur ? '<span class="pill v">⭐ asosiy</span>' : r.demo ? '<span class="pill a">🧪 demo hisobda savdo</span>' : r.so ? '<span class="pill">🧪 faqat soya</span>' : (r.live.open ? `<span class="pill a">${r.live.open} ochiq</span>` : '')}</div>
       <div style="margin-top:6px">${stat(o)}</div>
       <canvas id="sp_${r.id}" style="margin-top:6px"></canvas>
       <div class="muted small">${key==='live'?'📜 Tarix':'🟢 Jonli'}: ${other && other.n ? `${other.sum>0?'+':''}${other.sum}R · ${other.n} savdo · PF ${other.pf ?? '∞'}` : '—'}</div>
@@ -1082,7 +1082,7 @@ async function loadBook(force){
 setInterval(() => { if (TAB === 'trade' && !document.hidden && !$('modal').classList.contains('on')) loadBook(); }, 5000);
 function bookHTML(){
   const B = BOOK.data; if (!B) return '<div class="card"><div class="empty">⏳ Yuklanmoqda…</div></div>';
-  const src = (s, mg, cm) => `<span class="tagsrc">${s==='bot'?'🤖 bot':s==='panel'?'👤 siz':s==='manual'?'✋ MT5 (qo‘lda)':'⚠️ boshqa robot'}</span>`
+  const src = (s, mg, cm) => `<span class="tagsrc">${s==='bot'?'🤖 bot':s==='panel'?'👤 siz':s==='manual'?'✋ MT5 (qo‘lda)':s==='soya'?'🧪 soya sinovi':'⚠️ boshqa robot'}</span>`
     + (s==='other' ? `<div class="small" style="color:var(--amber)">🤖 ${esc(cm || 'izohsiz')} · magic ${mg ?? '?'}</div>` : '');
   const tot = B.hist.reduce((a, h) => a + h[5], 0);
   return `<div class="card"><h3>📂 Barcha ochiq savdolar <span class="muted">${B.pos.length}</span></h3>
