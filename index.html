@@ -521,7 +521,7 @@
     }).catch(() => { $("#app").innerHTML = `<div class="empty"><i>📡</i>${L.loadFail}</div>`; });
   }
 
-  async function connect() {
+  async function connect(tryN) {
     if (!CAN_API) return;
     try {
       ME = await call("me");
@@ -529,7 +529,11 @@
       if (ME.lang && ME.lang !== LANG) { LANG = ME.lang; L = LL[LANG]; document.documentElement.lang = LANG; await ruReady(); if (DATA) reTranslate(); }
       if (DATA) applyStock();
       renderTabs(); go(TAB);
-    } catch (e) { LIVE = false; if (TAB === "shop") renderShop(); }
+    } catch (e) {
+      LIVE = false;
+      if ((tryN || 0) < 4 && !/imzo|botdan/i.test(e.message)) return setTimeout(() => connect((tryN || 0) + 1), 2500);   // yangi tunnel bir necha soniyada ochiladi
+      if (TAB === "shop") renderShop(); else go(TAB);
+    }
   }
   function reTranslate() {
     DATA.cats.forEach(c => { c.n = tCat(c.n0); CATS[c.id] = c.n; });
