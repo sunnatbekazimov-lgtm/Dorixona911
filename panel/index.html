@@ -1078,21 +1078,22 @@ async function loadBook(force){
 setInterval(() => { if (TAB === 'trade' && !document.hidden && !$('modal').classList.contains('on')) loadBook(); }, 5000);
 function bookHTML(){
   const B = BOOK.data; if (!B) return '<div class="card"><div class="empty">⏳ Yuklanmoqda…</div></div>';
-  const src = s => `<span class="tagsrc">${s==='bot'?'🤖 bot':s==='panel'?'👤 siz':s==='manual'?'✋ MT5':'⚠️ boshqa'}</span>`;
+  const src = (s, mg, cm) => `<span class="tagsrc">${s==='bot'?'🤖 bot':s==='panel'?'👤 siz':s==='manual'?'✋ MT5 (qo‘lda)':'⚠️ boshqa robot'}</span>`
+    + (s==='other' ? `<div class="small" style="color:var(--amber)">🤖 ${esc(cm || 'izohsiz')} · magic ${mg ?? '?'}</div>` : '');
   const tot = B.hist.reduce((a, h) => a + h[5], 0);
   return `<div class="card"><h3>📂 Barcha ochiq savdolar <span class="muted">${B.pos.length}</span></h3>
-    ${B.pos.length ? B.pos.map(p => { const [tk,sym,side,v,op,cur,sl,tp,pl,sw,s] = p;
-      return `<div class="item"><div><span class="tag ${side==='BUY'?'b':'s'}">${side}</span><b>${esc(sym)}</b> <span class="muted">${v} lot</span>${src(s)}
+    ${B.pos.length ? B.pos.map(p => { const [tk,sym,side,v,op,cur,sl,tp,pl,sw,s,,mg,cm] = p;
+      return `<div class="item"><div><span class="tag ${side==='BUY'?'b':'s'}">${side}</span><b>${esc(sym)}</b> <span class="muted">${v} lot</span>${src(s, mg, cm)}
         <div class="muted small">${op} → ${cur} · 🛑 ${sl||'—'} · 🎯 ${tp||'—'}</div></div>
         <div class="row" style="gap:6px"><b class="${cls(pl)} mono">${signed(pl,'')}</b><button class="sm" onclick="editPos(${tk},${sl||0},${tp||0},${v})">✏️</button></div></div>`; }).join('')
       : '<div class="empty">Ochiq savdo yo‘q</div>'}</div>
   <div class="card"><h3>⏳ Kutilayotgan orderlar <span class="muted">${B.ord.length}</span></h3>
-    ${B.ord.length ? B.ord.map(o => { const [tk,sym,type,v,p,sl,tp,s] = o;
-      return `<div class="item"><div><b>${esc(type)}</b> ${esc(sym)} <span class="muted">${v} lot @ ${p}</span>${src(s)}<div class="muted small">🛑 ${sl||'—'} · 🎯 ${tp||'—'}</div></div>
+    ${B.ord.length ? B.ord.map(o => { const [tk,sym,type,v,p,sl,tp,s,,mg,cm] = o;
+      return `<div class="item"><div><b>${esc(type)}</b> ${esc(sym)} <span class="muted">${v} lot @ ${p}</span>${src(s, mg, cm)}<div class="muted small">🛑 ${sl||'—'} · 🎯 ${tp||'—'}</div></div>
         <button class="sm" onclick="editOrd(${tk},${p},${sl||0},${tp||0})">✏️</button></div>`; }).join('') : '<div class="empty">Order yo‘q</div>'}</div>
   <div class="card"><h3>📜 Bitimlar tarixi <span class="muted ${cls(tot)}">${signed(tot,'')}</span></h3>
     <div class="seg">${[[1,'Bugun'],[7,'7 kun'],[30,'30 kun'],[90,'90 kun']].map(([d,l]) => `<button class="${BOOK.days===d?'on':''}" onclick="BOOK.days=${d};BOOK.data=null;renderTrade();loadBook(true)">${l}</button>`).join('')}</div>
-    ${B.hist.length ? B.hist.slice(0, 60).map(h => `<div class="item"><div><b>${esc(h[1])}</b> <span class="muted small">${h[3]} lot @ ${h[4]}</span>${src(h[6])}
+    ${B.hist.length ? B.hist.slice(0, 60).map(h => `<div class="item"><div><b>${esc(h[1])}</b> <span class="muted small">${h[3]} lot @ ${h[4]}</span>${src(h[6], h[8], h[9])}
       <div class="muted small">${tz5(h[0] - (D.uo ?? 2)*3600)}</div></div><b class="${cls(h[5])} mono">${signed(h[5],'')}</b></div>`).join('') : '<div class="empty">Bu davrda bitim yo‘q</div>'}</div>`;
 }
 
