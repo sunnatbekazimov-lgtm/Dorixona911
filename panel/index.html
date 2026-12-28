@@ -551,12 +551,17 @@ function renderRz(){
 }
 
 
+let RZT = 'joriy';
 function rzTestHTML(){
-  const L = (D.rzs || []).slice(); if (!L.length) return '';
+  const L = ((RZT === 'tezkor' ? D.rzs2 : D.rzs) || []).slice(); if (!D.rzs || !D.rzs.length) return '';
   L.sort((a,b) => ((b.mc||{}).mean||0) - ((a.mc||{}).mean||0));
   const medal = i => ['🥇','🥈','🥉'][i] || `<span class="muted">${i+1}.</span>`;
   return `<div class="card"><h3>🧪 Razgon sinovi <span class="muted">${L.length} xil</span></h3>
-    <div class="muted small" style="margin-bottom:6px">Har bir razgon sozlamasi asosiy strategiya savdolari ustida <b>virtual hisobda</b> sinaladi:
+    <div class="seg" style="margin-bottom:8px"><button class="${RZT==='joriy'?'on':''}" onclick="RZT='joriy';hap('sel');render()">⭐ Asosiy strategiya</button>
+      <button class="${RZT==='tezkor'?'on':''}" onclick="RZT='tezkor';hap('sel');render()">⚡ Tezkor M15</button></div>
+    ${RZT==='tezkor' ? '<div class="info" style="margin-bottom:8px">⚡ Tezkor M15 — kuniga ~2 savdo (EMA20 qaytish + Donchian 96). Hozircha faqat virtual sinovda: haqiqiy razgon asosiy strategiyada ishlaydi.</div>' : ''}
+    ${!L.length ? '<div class="empty">Tarix hisoblanmoqda…</div>' : ''}
+    <div class="muted small" style="margin-bottom:6px">Har bir razgon sozlamasi ${RZT==='tezkor'?'⚡ tezkor':'asosiy'} strategiya savdolari ustida <b>virtual hisobda</b> sinaladi:
       1 yillik tarix, 4 000 marta Monte-Karlo va bugundan jonli sessiya. Tartib — o‘rtacha natija bo‘yicha.</div>
     ${L.map((v,i) => { const [rk,x,sp,q,sm] = v.s, m = v.mc || {}, h = v.hist, lv = v.live || {};
       const prog = lv.cur ? Math.max(0, Math.min(100, (lv.cur - 1) / (x - 1) * 100)) : 0;
@@ -605,13 +610,13 @@ function reyHTML(){
   ${rows.map((r,i) => { const o = r[key] || {}, other = r[key==='live'?'hist':'live'] || {}, cur = r.id === 'joriy';
     return `<div class="card" style="${cur?'outline:2px solid var(--accent);outline-offset:-2px':''}">
       <div class="row"><div style="min-width:0"><span style="font-size:18px">${medal(i)}</span> <b>${esc(r.t)}</b></div>
-        ${cur ? '<span class="pill v">⭐ asosiy</span>' : (r.live.open ? `<span class="pill a">${r.live.open} ochiq</span>` : '')}</div>
+        ${cur ? '<span class="pill v">⭐ asosiy</span>' : r.so ? '<span class="pill">🧪 faqat soya</span>' : (r.live.open ? `<span class="pill a">${r.live.open} ochiq</span>` : '')}</div>
       <div style="margin-top:6px">${stat(o)}</div>
       <canvas id="sp_${r.id}" style="margin-top:6px"></canvas>
       <div class="muted small">${key==='live'?'📜 Tarix':'🟢 Jonli'}: ${other && other.n ? `${other.sum>0?'+':''}${other.sum}R · ${other.n} savdo · PF ${other.pf ?? '∞'}` : '—'}</div>
       <div class="chips" style="margin-top:8px">${r.sys.map(x => `<span class="chip small" style="padding:3px 8px">${esc(x)}${(r.miss||[]).includes(x.replace('·H4',''))?' ⚠️':''}</span>`).join('')}</div>
       ${(r.miss||[]).length ? `<div class="muted small" style="margin-top:4px">⚠️ Brokerda topilmadi: ${esc(r.miss.join(', '))}</div>` : ''}
-      ${!cur ? `<button class="sm" style="width:100%;margin-top:10px" onclick="ask('«${esc(r.t)}» asosiy strategiya qilinsinmi? Bot haqiqiy savdoni shu qoidalar bilan ochadi (demo hisobda). Ochiq savdolar o‘z stopi bilan davom etadi.',{cmd:'promote',id:'${r.id}'})">⭐ Asosiy qilish</button>` : ''}
+      ${!cur && !r.so ? `<button class="sm" style="width:100%;margin-top:10px" onclick="ask('«${esc(r.t)}» asosiy strategiya qilinsinmi? Bot haqiqiy savdoni shu qoidalar bilan ochadi (demo hisobda). Ochiq savdolar o‘z stopi bilan davom etadi.',{cmd:'promote',id:'${r.id}'})">⭐ Asosiy qilish</button>` : ''}
     </div>`;}).join('')}
   <div class="muted small" style="text-align:center;margin-bottom:12px">R — bitta savdo riski. +10R = har savdoda 1% risk bilan taxminan +10%.</div>`;
 }
