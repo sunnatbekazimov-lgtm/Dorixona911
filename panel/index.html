@@ -115,7 +115,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .kv:first-child{border-top:0}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
-.seg button{flex:1;background:none;padding:8px 4px;font-size:13px;border-radius:10px;color:var(--muted)}
+.seg button{flex:1;background:none;padding:8px 4px;font-size:12.5px;border-radius:10px;color:var(--muted)}
 .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 </style>
 </head>
@@ -553,14 +553,16 @@ function renderRz(){
 
 let RZT = 'joriy';
 function rzTestHTML(){
-  const L = ((RZT === 'tezkor' ? D.rzs2 : RZT === 'tezkor5' ? D.rzs3 : D.rzs) || []).slice(); if (!D.rzs || !D.rzs.length) return '';
+  const L = (({tezkor: D.rzs2, tezkor5: D.rzs3, m5: D.rzs4})[RZT] || D.rzs || []).slice(); if (!D.rzs || !D.rzs.length) return '';
   L.sort((a,b) => ((b.mc||{}).mean||0) - ((a.mc||{}).mean||0));
   const medal = i => ['🥇','🥈','🥉'][i] || `<span class="muted">${i+1}.</span>`;
   return `<div class="card"><h3>🧪 Razgon sinovi <span class="muted">${L.length} xil</span></h3>
     <div class="seg" style="margin-bottom:8px"><button class="${RZT==='joriy'?'on':''}" onclick="RZT='joriy';hap('sel');render()">⭐ Asosiy strategiya</button>
       <button class="${RZT==='tezkor'?'on':''}" onclick="RZT='tezkor';hap('sel');render()">⚡ Oltin M15</button>
-      <button class="${RZT==='tezkor5'?'on':''}" onclick="RZT='tezkor5';hap('sel');render()">⚡⚡ 5 aktiv</button></div>
+      <button class="${RZT==='tezkor5'?'on':''}" onclick="RZT='tezkor5';hap('sel');render()">⚡⚡ 5 aktiv</button>
+      <button class="${RZT==='m5'?'on':''}" onclick="RZT='m5';hap('sel');render()">⚡⚡⚡ M5</button></div>
     ${RZT==='tezkor' ? '<div class="info" style="margin-bottom:8px">⚡ Oltin M15 — kuniga ~2 savdo (EMA20 qaytish + Donchian 96). Hozircha faqat virtual sinovda.</div>' : ''}
+    ${RZT==='m5' ? '<div class="info" style="margin-bottom:8px">⚡⚡⚡ M5 — oltin, Nasdaq, Nikkei: kuniga ~12 savdo. Ustunlik yupqaroq (PF ~1.1), shuning uchun har savdo riski 0.25–0.5% bo‘lishi kerak. Hozircha faqat virtual sinovda.</div>' : ''}
     ${RZT==='tezkor5' ? '<div class="info" style="margin-bottom:8px">⚡⚡ 5 aktiv: oltin, Nasdaq, Nikkei, DAX — kuniga ~5–6 savdo. Savdo ko‘p bo‘lgani uchun har savdo riski kichikroq (0.5–1%) bo‘lishi kerak. Hozircha faqat virtual sinovda.</div>' : ''}
     ${!L.length ? '<div class="empty">Tarix hisoblanmoqda…</div>' : ''}
     <div class="muted small" style="margin-bottom:6px">Har bir razgon sozlamasi ${RZT==='tezkor'?'⚡ tezkor':'asosiy'} strategiya savdolari ustida <b>virtual hisobda</b> sinaladi:
