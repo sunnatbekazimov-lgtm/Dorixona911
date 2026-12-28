@@ -553,13 +553,15 @@ function renderRz(){
 
 let RZT = 'joriy';
 function rzTestHTML(){
-  const L = ((RZT === 'tezkor' ? D.rzs2 : D.rzs) || []).slice(); if (!D.rzs || !D.rzs.length) return '';
+  const L = ((RZT === 'tezkor' ? D.rzs2 : RZT === 'tezkor5' ? D.rzs3 : D.rzs) || []).slice(); if (!D.rzs || !D.rzs.length) return '';
   L.sort((a,b) => ((b.mc||{}).mean||0) - ((a.mc||{}).mean||0));
   const medal = i => ['🥇','🥈','🥉'][i] || `<span class="muted">${i+1}.</span>`;
   return `<div class="card"><h3>🧪 Razgon sinovi <span class="muted">${L.length} xil</span></h3>
     <div class="seg" style="margin-bottom:8px"><button class="${RZT==='joriy'?'on':''}" onclick="RZT='joriy';hap('sel');render()">⭐ Asosiy strategiya</button>
-      <button class="${RZT==='tezkor'?'on':''}" onclick="RZT='tezkor';hap('sel');render()">⚡ Tezkor M15</button></div>
-    ${RZT==='tezkor' ? '<div class="info" style="margin-bottom:8px">⚡ Tezkor M15 — kuniga ~2 savdo (EMA20 qaytish + Donchian 96). Hozircha faqat virtual sinovda: haqiqiy razgon asosiy strategiyada ishlaydi.</div>' : ''}
+      <button class="${RZT==='tezkor'?'on':''}" onclick="RZT='tezkor';hap('sel');render()">⚡ Oltin M15</button>
+      <button class="${RZT==='tezkor5'?'on':''}" onclick="RZT='tezkor5';hap('sel');render()">⚡⚡ 5 aktiv</button></div>
+    ${RZT==='tezkor' ? '<div class="info" style="margin-bottom:8px">⚡ Oltin M15 — kuniga ~2 savdo (EMA20 qaytish + Donchian 96). Hozircha faqat virtual sinovda.</div>' : ''}
+    ${RZT==='tezkor5' ? '<div class="info" style="margin-bottom:8px">⚡⚡ 5 aktiv: oltin, Nasdaq, Nikkei, DAX — kuniga ~5–6 savdo. Savdo ko‘p bo‘lgani uchun har savdo riski kichikroq (0.5–1%) bo‘lishi kerak. Hozircha faqat virtual sinovda.</div>' : ''}
     ${!L.length ? '<div class="empty">Tarix hisoblanmoqda…</div>' : ''}
     <div class="muted small" style="margin-bottom:6px">Har bir razgon sozlamasi ${RZT==='tezkor'?'⚡ tezkor':'asosiy'} strategiya savdolari ustida <b>virtual hisobda</b> sinaladi:
       1 yillik tarix, 4 000 marta Monte-Karlo va bugundan jonli sessiya. Tartib — o‘rtacha natija bo‘yicha.</div>
