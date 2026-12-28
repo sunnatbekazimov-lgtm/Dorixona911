@@ -487,10 +487,11 @@ function renderTrade(){
 function renderRz(){
   const rz = D.rz || {}, mc = D.mc, c = D.cur, changed = ['rr','rx','rs','rq','rk','rd'].some(k => k in P.set) || P.ops.some(o => o.cmd==='rzp');
   $('t-rz').innerHTML = `
-  ${!D.demo ? '<div class="warn">⛔ Razgon faqat DEMO hisobda ishlaydi. Hozir real hisobdasiz.</div>' : ''}
+  ${!D.demo ? `<div class="warn">💵 <b>Real hisob.</b> ${D.real ? 'Razgon chatda alohida <b>«HA RAZGON REAL»</b> tasdig‘i bilan boshlanadi — tasdiq oynasida aniq xavf summasi ko‘rsatiladi.'
+    : 'Razgon uchun avval ⚙️ Sozlama → 🔑 Hisoblar bo‘limida real savdoni yoqing.'}</div>` : ''}
   <div class="card ${rz.on?'hero':''}">
     ${rz.on ? `
-      <div class="row"><h3 style="margin:0">🚀 Razgon faol</h3><span class="pill g">${rz.days} kun · ${rz.n} savdo</span></div>
+      <div class="row"><h3 style="margin:0">🚀 Razgon faol${D.demo ? '' : ' · <span class="neg">💵 REAL</span>'}</h3><span class="pill g">${rz.days} kun · ${rz.n} savdo</span></div>
       <div class="row" style="margin-top:12px;gap:14px">${ring(rz.prog, Math.max(0,Math.round(rz.prog))+'%')}
         <div style="flex:1" class="col">
           <span class="muted">Boshlanish → hozir</span><b class="mono" style="font-size:18px">${fmt(rz.start,0)} → ${fmt(D.eq,0)}</b>
@@ -537,8 +538,8 @@ function renderRz(){
 
   ${rzTestHTML()}
 
-  ${!rz.on ? `<button class="p" style="width:100%;padding:15px;margin-bottom:12px" ${D.demo?'':'disabled'}
-    onclick="ask('Razgon boshlansinmi? Risk ${V('rr')}%, maqsad ×${V('rx')}, to‘xtash −${V('rs')}%.${pendingCount()?' (o‘zgarishlar ham saqlanadi)':''}',{cmd:'rz',on:1})">🚀 RAZGONNI BOSHLASH</button>` : ''}
+  ${!rz.on ? `<button class="${D.demo?'p':'d'}" style="width:100%;padding:15px;margin-bottom:12px" ${D.demo||D.real?'':'disabled'}
+    onclick="ask('${D.demo?'':'💵 REAL PUL! '}Razgon boshlansinmi? Risk ${V('rr')}%, maqsad ×${V('rx')}, to‘xtash −${V('rs')}%.${D.demo?'':' Tasdiq chatda so‘raladi.'}${pendingCount()?' (o‘zgarishlar ham saqlanadi)':''}',{cmd:'rz',on:1})">🚀 RAZGONNI BOSHLASH${D.demo?'':' (REAL)'}</button>` : ''}
 
   <div class="card">
     <h3>📜 Tarix</h3>
@@ -546,7 +547,7 @@ function renderRz(){
       <div style="text-align:right"><b class="${cls(h[4]-h[3])}">${h[3]?signed((h[4]/h[3]-1)*100,''):'0'}%</b><div class="muted small">${fmt(h[3],0)} → ${fmt(h[4],0)}</div></div></div>`).join('')
       : '<div class="empty">Hali razgon bo‘lmagan</div>'}
   </div>
-  <div class="warn">⚠️ Razgon foydani ham, zararni ham bir necha barobar oshiradi.</div>`;
+  <div class="warn">⚠️ Razgon foydani ham, zararni ham bir necha barobar oshiradi.${D.demo ? '' : ' Real hisobda bu haqiqiy pul.'}</div>`;
 }
 
 
