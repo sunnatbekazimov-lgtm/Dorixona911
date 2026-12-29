@@ -583,7 +583,7 @@ function rzTestHTML(){
     <div class="muted small" style="margin-top:6px">×1.5 — o‘rtacha hisob 1,5 barobar. Monte-Karlo — kafolat emas, ehtimol.</div></div>`;
 }
 // ------------------------------------------------------------ 📊 TAHLIL
-let AN = 'rey', REY = 'live';
+let AN = 'rey', REY = 'live', STSRC = '', STDAYS = [], STBYSYM = [];
 function spark(id, pts){
   const r = canvasCtx(id, 42); if (!r) return; const [x, W, H] = r;
   if (!pts || pts.length < 2){ x.fillStyle = cssv('--muted'); x.font = '11px -apple-system,sans-serif'; x.fillText('hali savdo yo‘q', 2, H/2+4); return; }
@@ -629,14 +629,23 @@ function renderAn(){
   let body = '';
   if (AN === 'rey') body = reyHTML();
   else if (AN === 'stat'){
-    const s = D.st || {}, days = D.days || [], wd = s.wd || [0,0,0,0,0,0,0];
-    body = !s.n ? '<div class="card"><div class="empty">Hali yopilgan savdo yo‘q — statistika savdolardan keyin chiqadi</div></div>' : `
-    <div class="card"><h3>🧾 Umumiy <span class="muted">${s.n} savdo</span></h3>
+    const AC = D.acst || {};
+    if (!STSRC) STSRC = (D.st && D.st.n) ? 'bot' : 'all';
+    const srcs = [['bot','🤖 Bot'],['all','💼 Butun hisob'],['soya','🧪 Soya demo'],['manual','✋ Qo‘lda'],['panel','📱 Panel'],['other','⚠️ Begona']]
+      .filter(([k]) => k === 'bot' || k === 'all' || (AC[k] && AC[k].n));
+    const chips = `<div class="chips" style="margin-bottom:10px">${srcs.map(([k,t]) => `<button class="chip ${STSRC===k?'on':''}" onclick="STSRC='${k}';renderAn()">${t}${k==='bot'?(D.st&&D.st.n?' '+D.st.n:''):(AC[k]?' '+AC[k].n:'')}</button>`).join('')}</div>`;
+    const isBot = STSRC === 'bot';
+    const s = isBot ? (D.st || {}) : (AC[STSRC] || {}), days = isBot ? (D.days || []) : (s.days || []), wd = s.wd || [0,0,0,0,0,0,0];
+    STDAYS = days; STBYSYM = isBot ? (D.bysym || []) : (s.bysym || []);
+    body = chips + (!s.n ? `<div class="card"><div class="empty">${isBot ? 'Botning o‘zi hali savdoni yopmagan — «💼 Butun hisob»da hisobdagi barcha savdolar (soya demo, qo‘lda, begona) ko‘rinadi' : 'Bu manbada 90 kunda yopilgan savdo yo‘q'}</div></div>` : `
+    <div class="card"><h3>🧾 Umumiy <span class="muted">${s.n} savdo${isBot?'':' · 90 kun'}</span></h3>
       <div class="grid g3">
         <div class="stat"><span class="muted small">Yutuq</span><b>${s.wr}%</b></div>
         <div class="stat"><span class="muted small">Profit factor</span><b>${s.pf ?? '∞'}</b></div>
-        <div class="stat"><span class="muted small">O‘rtacha</span><b class="${cls(s.ar)}">${s.ar>0?'+':''}${s.ar}R</b></div>
-        <div class="stat"><span class="muted small">Jami</span><b class="${cls(s.tr)}">${s.tr>0?'+':''}${s.tr}R</b></div>
+        ${isBot ? `<div class="stat"><span class="muted small">O‘rtacha</span><b class="${cls(s.ar)}">${s.ar>0?'+':''}${s.ar}R</b></div>
+        <div class="stat"><span class="muted small">Jami</span><b class="${cls(s.tr)}">${s.tr>0?'+':''}${s.tr}R</b></div>`
+        : `<div class="stat"><span class="muted small">Jami foyda</span><b class="${cls(s.sum)}">${signed(s.sum,'')}</b></div>
+        <div class="stat"><span class="muted small">Eng katta</span><b class="pos">${signed(s.best,'')}</b></div>`}
         <div class="stat"><span class="muted small">Eng katta pasayish</span><b class="neg">${fmt(s.dd,0)}</b></div>
         <div class="stat"><span class="muted small">Hozirgi seriya</span><b class="${cls(s.st)}">${s.st>0?'+'+s.st+' ✅':s.st<0?s.st+' 🛑':'0'}</b></div>
       </div>
@@ -648,9 +657,9 @@ function renderAn(){
     <div class="card"><h3>📅 Kunlik natija <span class="muted">35 kun</span></h3><canvas id="cDays"></canvas></div>
     <div class="card"><h3>🗓 Hafta kunlari bo‘yicha</h3><canvas id="cWd"></canvas></div>
     <div class="card"><h3>💱 Juftliklar bo‘yicha <span class="muted">90 kun</span></h3>
-      ${(D.bysym||[]).map(b => `<div class="item"><div><b>${esc(b[0])}</b><div class="muted small">${b[1]} savdo · yutuq ${b[1]?Math.round(b[2]/b[1]*100):0}%</div></div>
+      ${STBYSYM.map(b => `<div class="item"><div><b>${esc(b[0])}</b><div class="muted small">${b[1]} savdo · yutuq ${b[1]?Math.round(b[2]/b[1]*100):0}%</div></div>
         <b class="${cls(b[3])} mono">${signed(b[3],'')}</b></div>`).join('') || '<div class="empty">—</div>'}
-    </div>`;
+    </div>`);
   } else if (AN === 'tm'){
     const syms = (D.sys && D.sys.length) ? D.sys : (Object.keys(D.res || {}).length ? Object.keys(D.res) : D.sym);
     body = `<div class="card"><h3>⏳ Time Machine</h3><div class="muted">Strategiya tarixda sinaladi va 10 000 marta Monte-Karlo hisoblanadi. Natija chatga keladi va panelda saqlanadi.</div></div>
@@ -672,9 +681,10 @@ function renderAn(){
     body = calcHTML();
   }
   $('t-an').innerHTML = `<div class="seg">${segs.map(([k,l]) => `<button class="${AN===k?'on':''}" onclick="AN='${k}';hap('sel');render()">${l}</button>`).join('')}</div>` + body;
-  if (AN === 'stat' && D.st && D.st.n){
-    barChart('cDays', (D.days||[]).map(d => d[1]), (D.days||[]).map(d => d[0].replace('-','.')), 130);
-    barChart('cWd', (D.st.wd||[]), ['Du','Se','Ch','Pa','Ju','Sh','Ya'], 110);
+  if (AN === 'stat' && document.getElementById('cDays')){
+    const ss = STSRC === 'bot' ? (D.st || {}) : ((D.acst || {})[STSRC] || {});
+    barChart('cDays', STDAYS.map(d => d[1]), STDAYS.map(d => d[0].replace('-','.')), 130);
+    barChart('cWd', (ss.wd||[]), ['Du','Se','Ch','Pa','Ju','Sh','Ya'], 110);
   }
   if (AN === 'calc') calc();
   if (AN === 'rey' && D.soya) D.soya.rows.forEach(r => spark('sp_' + r.id, ((r[REY]||{}).curve) || []));
