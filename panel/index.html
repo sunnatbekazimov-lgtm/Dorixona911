@@ -552,7 +552,14 @@ function renderRz(){
 
 
 let RZT = 'joriy';
-let RZGO = [];
+let RZGO = [], SDGO = [];
+function sdemoBtn(r){
+  const on = !!r.demo;
+  const msg = on ? `«${r.t}» demo hisobdagi haqiqiy savdosi to‘xtatilsinmi?\nOchiq savdolari o‘z stopi bilan davom etadi.`
+    : `«${r.t}» demo hisobda haqiqiy savdo qilsinmi?\n\nHar savdo riski 0.5%. Savdolar alohida belgi bilan ochiladi, botning asosiy savdolariga aralashmaydi, lekin demo balansga va razgon natijasiga ta’sir qiladi.`;
+  SDGO.push([msg, {cmd:'sdemo', id:r.id, on: on ? 0 : 1}]);
+  return `<button class="sm ${on?'d':'p'}" style="width:100%;margin-top:8px" onclick="ask(SDGO[${SDGO.length-1}][0], SDGO[${SDGO.length-1}][1])">${on ? '⏹ Demo savdoni to‘xtatish' : '🚀 Demo hisobda savdoni boshlash'}</button>`;
+}
 function rzGoBtn(v, rk, x, sp, q, sm){
   const on = D.rz && D.rz.on, set = {cmd:'set',v:{rr:rk,rx:x,rs:sp,rq:q,rk:sm}};
   const ops = on ? [set, {cmd:'rz',on:0}, {cmd:'rz',on:1}] : [set, {cmd:'rz',on:1}];
@@ -606,6 +613,7 @@ function spark(id, pts){
   x.beginPath(); pts.forEach((v,i) => i ? x.lineTo(X(i),Y(v)) : x.moveTo(X(i),Y(v))); x.strokeStyle = col; x.lineWidth = 2; x.stroke();
 }
 function reyHTML(){
+  SDGO = [];
   const S = D.soya; if (!S) return '<div class="card"><div class="empty">Soya rejimi hali ishga tushmagan</div></div>';
   const key = REY, rows = S.rows.slice().sort((a,b) => {
     const A = (a[key]||{}).sum ?? -1e9, B = (b[key]||{}).sum ?? -1e9; return B - A; });
@@ -616,7 +624,9 @@ function reyHTML(){
   return `<div class="card">
     <div class="row"><h3 style="margin:0">🏆 Strategiyalar reytingi</h3>
       <div class="sw ${S.on?'on':''}" onclick="ask('${S.on?'Soya rejimi to‘xtatilsinmi?':'Soya rejimi yoqilsinmi?'}',{cmd:'soya',on:${S.on?0:1}})"></div></div>
-    <div class="muted small" style="margin-top:6px">${rows.length} ta strategiya jonli narxlarda <b>virtual</b> savdo qilyapti (buyurtma yuborilmaydi). Haqiqiy savdoni faqat ⭐ asosiysi ochadi.
+    <div class="muted small" style="margin-top:6px">${(() => { const nd = rows.filter(r => r.demo).length; return nd
+      ? `⭐ Asosiy strategiya va <b>${nd} ta</b> soya strategiyasi demo hisobda <b>haqiqiy buyurtma</b> bilan savdo qilyapti (har biri 0.5% risk, alohida belgi bilan). Qolganlari virtual.`
+      : `${rows.length} ta strategiya jonli narxlarda <b>virtual</b> savdo qilyapti (buyurtma yuborilmaydi). Haqiqiy savdoni faqat ⭐ asosiysi ochadi.`; })()}
       ${S.since ? `Jonli sinov: <b>${days} kun</b>.` : ''}</div>
     <div class="seg" style="margin:10px 0 0">
       <button class="${REY==='live'?'on':''}" onclick="REY='live';hap('sel');render()">🟢 Jonli</button>
@@ -633,6 +643,7 @@ function reyHTML(){
       <div class="chips" style="margin-top:8px">${r.sys.map(x => `<span class="chip small" style="padding:3px 8px">${esc(x)}${(r.miss||[]).includes(x.replace('·H4',''))?' ⚠️':''}</span>`).join('')}</div>
       ${(r.miss||[]).length ? `<div class="muted small" style="margin-top:4px">⚠️ Brokerda topilmadi: ${esc(r.miss.join(', '))}</div>` : ''}
       ${!cur && !r.so ? `<button class="sm" style="width:100%;margin-top:10px" onclick="ask('«${esc(r.t)}» asosiy strategiya qilinsinmi? Bot haqiqiy savdoni shu qoidalar bilan ochadi (demo hisobda). Ochiq savdolar o‘z stopi bilan davom etadi.',{cmd:'promote',id:'${r.id}'})">⭐ Asosiy qilish</button>` : ''}
+      ${!cur && D.own && D.demo ? sdemoBtn(r) : ''}
     </div>`;}).join('')}
   <div class="muted small" style="text-align:center;margin-bottom:12px">R — bitta savdo riski. +10R = har savdoda 1% risk bilan taxminan +10%.</div>`;
 }
