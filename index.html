@@ -979,7 +979,7 @@
   }
 
   // ---------------------------------------------------------------- ADMIN
-  async function loadAdmin() { try { ADM = await call("adm"); if (TAB === "admin" && !sheetKind) renderAdmin(); } catch (e) { if (TAB === "admin" && !ADM) $("#app").innerHTML = `<div class="page"><div class="warn">⚠️ ${esc(e.message)}</div></div>`; } }
+  async function loadAdmin() { try { const first = !ADM; ADM = await call("adm"); if (TAB === "admin" && !sheetKind && (first || ["orders", "team"].includes(admSeg))) renderAdmin(); } catch (e) { if (TAB === "admin" && !ADM) $("#app").innerHTML = `<div class="page"><div class="warn">⚠️ ${esc(e.message)}</div></div>`; } }
   const ST_NEXT = { new: ["accepted", "canceled"], accepted: ["ready", "delivering", "canceled"], ready: ["delivering", "done", "canceled"], delivering: ["done", "canceled"] };
   const STU = { new: "🆕 Yangi", accepted: "✅ Qabul", ready: "📦 Tayyor", delivering: "🚚 Yo'lda", done: "🏁 Yakunlandi", canceled: "❌ Bekor" };
   function admOrderHTML(o, couriers) {
@@ -1010,6 +1010,7 @@
       ${days.length ? `<div class="box"><h3>📈 14 kunlik buyurtmalar</h3><div class="bars">${days.map(d => `<div style="height:${d[1] / mx * 100}%"><span>${d[1]}</span></div>`).join("")}</div>
         <div class="barlbl">${days.map(d => `<span>${d[0].slice(8)}</span>`).join("")}</div></div>` : ""}
       <div class="seg"><button data-seg="orders" class="${admSeg === "orders" ? "on" : ""}">📦 Buyurtma</button><button data-seg="prod" class="${admSeg === "prod" ? "on" : ""}">💊 Mahsulot</button>
+        <button data-seg="users" class="${admSeg === "users" ? "on" : ""}">👥 Mijoz</button>
         <button data-seg="team" class="${admSeg === "team" ? "on" : ""}">🛵 Jamoa</button><button data-seg="msg" class="${admSeg === "msg" ? "on" : ""}">📣 Xabar</button></div>
       <div id="adm-body"></div></div>`;
     $("#app").querySelectorAll("[data-seg]").forEach(b => b.onclick = () => { admSeg = b.dataset.seg; haptic(); renderAdmin(); });
@@ -1043,6 +1044,28 @@
       $("#ap-q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); load($("#ap-q").value.trim(), ""); } });
       body.querySelectorAll("[data-apf]").forEach(b => b.onclick = () => load("", b.dataset.apf));
       if (admProdQ) load(admProdQ, "");
+    } else if (admSeg === "users") {
+      body.innerHTML = `<div class="box"><div class="inrow"><input class="inp" id="au-q" placeholder="Ism, @username, telefon yoki ID" value="${esc(admUQ)}"><button class="sbtn" id="au-go">🔎</button></div>
+        <div class="chips">${[["new","🆕 Yangilar"],["orders","📦 Ko'p buyurtma"],["spent","💰 Ko'p xarid"],["active","🕘 Faol"]].map(([k,t]) => `<button class="chip ${admUS===k?"on":""}" data-aus="${k}">${t}</button>`).join("")}</div>
+        <div id="au-sum" class="note" style="text-align:left"></div><div id="au-list"><div class="skeleton" style="height:120px"></div></div><div id="au-more"></div></div>`;
+      const load = async (page) => {
+        const r = await act(null, "adm_users", { q: admUQ, sort: admUS, page }); if (!r) return;
+        const m = r.sum;
+        $("#au-sum").innerHTML = `Jami <b>${m.total}</b> · bugun ${m.today} · 7 kunda ${m.week} · 📞 ${m.phone} · 🛍 xarid qilgan ${m.buyers}${admUQ ? ` · topildi <b>${r.total}</b>` : ""}`;
+        const html = r.items.map(u => `<div class="row"><div class="ic">${u.o ? "🛍" : "👤"}</div><div class="grow">
+          <b>${esc(u.n || "—")}</b> ${u.lg === "ru" ? "🇷🇺" : u.lg === "uz" ? "🇺🇿" : ""}
+          <div class="sub">${u.u ? "@" + esc(u.u) + " · " : ""}${u.ph ? `<a href="tel:${esc(u.ph)}">${esc(u.ph)}</a>` : "raqam yo'q"}</div>
+          <div class="sub">📦 ${u.o} buyurtma${u.s ? " · 💰 " + fmt(u.s) : ""} · 🗓 ${esc((u.at || "").slice(0, 10))}${u.lo ? " · oxirgi " + esc(u.lo.slice(0, 10)) : ""}</div></div>
+          ${u.u ? `<a class="sbtn" target="_blank" href="https://t.me/${esc(u.u)}">✉️</a>` : ""}</div>`).join("") || `<div class="note">Topilmadi</div>`;
+        if (page === 0) $("#au-list").innerHTML = html; else $("#au-list").insertAdjacentHTML("beforeend", html);
+        const shown = (page + 1) * 30;
+        $("#au-more").innerHTML = shown < r.total ? `<button class="big ghost" id="au-next">Yana ko'rsatish (${r.total - shown})</button>` : "";
+        const nx = $("#au-next"); if (nx) nx.onclick = () => load(page + 1);
+      };
+      $("#au-go").onclick = () => { admUQ = $("#au-q").value.trim(); load(0); };
+      $("#au-q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); admUQ = $("#au-q").value.trim(); load(0); } });
+      body.querySelectorAll("[data-aus]").forEach(b => b.onclick = () => { admUS = b.dataset.aus; renderAdmin(); });
+      load(0);
     } else if (admSeg === "team") {
       body.innerHTML = `<div class="box"><h3>🛵 Kuryerlar<small>${ADM.couriers.length}</small></h3>${ADM.couriers.length ? ADM.couriers.map(c => `<div class="row"><div class="ic">${c.duty ? "🟢" : "🔴"}</div>
         <div class="grow"><b>${esc(c.n)}</b><div class="sub">${esc(c.ph || "")} · ${c.busy} ta faol buyurtma</div></div>${c.ph ? `<a class="sbtn" href="tel:${esc(c.ph)}">📞</a>` : ""}</div>`).join("")
@@ -1055,7 +1078,7 @@
         confirmBox(`${s.users} ta mijozga yuborilsinmi?`, async () => { const r = await act(e.target, "adm_broadcast", { text: t }, "📣 Yuborilmoqda..."); if (r) $("#bc-t").value = ""; }); };
     }
   }
-  let admProdQ = "";
+  let admProdQ = "", admUQ = "", admUS = "new";
 
   // ---------------------------------------------------------------- KURYER
   async function loadCour() { try { COUR = await call("cour"); if (TAB === "cour" && !sheetKind) renderCour(); } catch (e) { if (!COUR) $("#app").innerHTML = `<div class="page"><div class="warn">⚠️ ${esc(e.message)}</div></div>`; } }
