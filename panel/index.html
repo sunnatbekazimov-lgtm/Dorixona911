@@ -188,7 +188,7 @@ function pack(extra){
   const ops = [];
   if (Object.keys(P.set).length) ops.push({cmd:'set', v:P.set});
   ops.push(...P.ops);
-  if (extra) ops.push(extra);
+  if (extra) { if (extra.cmd === 'batch') ops.push(...extra.ops); else ops.push(extra); }
   return ops.length === 1 ? ops[0] : {cmd:'batch', ops};
 }
 async function apiCall(kind, op){
@@ -552,7 +552,18 @@ function renderRz(){
 
 
 let RZT = 'joriy';
+let RZGO = [];
+function rzGoBtn(v, rk, x, sp, q, sm){
+  const on = D.rz && D.rz.on, set = {cmd:'set',v:{rr:rk,rx:x,rs:sp,rq:q,rk:sm}};
+  const ops = on ? [set, {cmd:'rz',on:0}, {cmd:'rz',on:1}] : [set, {cmd:'rz',on:1}];
+  const msg = `${D.demo?'':'💵 REAL PUL! '}«${v.t}» sozlamasi bilan razgon ${on?'QAYTA ':''}boshlansinmi?\n\nRisk ${rk}% · maqsad ×${x} · to‘xtash −${sp}% · qulf ${q?q+'%':'yo‘q'}.`
+    + (on ? '\nHozirgi razgon to‘xtaydi va yangisi hozirgi balansdan boshlanadi.' : '') + (D.demo ? '' : '\nTasdiq chatda so‘raladi.');
+  RZGO.push([msg, {cmd:'batch', ops}]);
+  return `<button class="${v.id==='mine'&&!on?'p':''} sm" style="margin-top:6px;${v.id==='mine'&&!on?'':'background:rgba(34,197,94,.15);color:#22c55e'}"
+    onclick="ask(RZGO[${RZGO.length-1}][0], RZGO[${RZGO.length-1}][1])">🚀 Shu sozlama bilan ${on?'qayta ':''}savdo qilish</button>`;
+}
 function rzTestHTML(){
+  RZGO = [];
   const L = (({tezkor: D.rzs2, tezkor5: D.rzs3, m5: D.rzs4})[RZT] || D.rzs || []).slice(); if (!D.rzs || !D.rzs.length) return '';
   L.sort((a,b) => ((b.mc||{}).mean||0) - ((a.mc||{}).mean||0));
   const medal = i => ['🥇','🥈','🥉'][i] || `<span class="muted">${i+1}.</span>`;
@@ -579,6 +590,7 @@ function rzTestHTML(){
         <div class="muted small">🟢 Jonli sessiya: ${lv.n ? `×${lv.cur} (${Math.round(prog)}% maqsadgacha) · ${lv.n} savdo` : 'hali savdo yo‘q'}${(lv.target||lv.stop||lv.lock) ? ` · tugagan: 🏁${lv.target} 🔒${lv.lock} 🛑${lv.stop}` : ''}</div>
         ${lv.n ? `<div class="bar"><i style="width:${prog}%"></i></div>` : ''}
         ${v.id !== 'mine' ? `<button class="sm" style="margin-top:6px" onclick="ask('${esc(v.t)} sozlamasi razgonga qo‘yilsinmi? (risk ${rk}%, ×${x}, −${sp}%). Razgon o‘zi boshlanmaydi.',{cmd:'set',v:{rr:${rk},rx:${x},rs:${sp},rq:${q},rk:${sm}}})">⚙️ Shu sozlamani olish</button>` : '<span class="pill v" style="align-self:flex-start;margin-top:6px">hozirgi sozlama</span>'}
+        ${RZT === 'joriy' && D.own ? rzGoBtn(v, rk, x, sp, q, sm) : ''}
       </div>`; }).join('')}
     <div class="muted small" style="margin-top:6px">×1.5 — o‘rtacha hisob 1,5 barobar. Monte-Karlo — kafolat emas, ehtimol.</div></div>`;
 }
